@@ -55,7 +55,7 @@ Status is "–" until a test exists or has been run.
 | U-MIR-01 | The mirror moves by half the pitch error, in the opposite direction | FW §2, design §2 | Pass (host), 2026-12-07 |
 | U-MIR-02 | The mirror command is clamped to ±7.5° | FW §2 | Pass (host), 2026-12-07 |
 | U-MIR-03 | Servo command = trim + mirror × linkage ratio, clamped to the mechanical limits | FW §2 | Pass (host), 2026-11-22 |
-| U-MIR-04 | The calibrated aim `aim_deg` is up positive: −1.2 puts the cutoff 1.2° below the reference; the mirror command clamps the aim to −4…−0.5°, so with zero error the cutoff is always at least 0.5° and at most 4° below the reference, whatever the parameters; a non-finite aim uses the default −1.2 | FW §2, §3 D | Pass (host), 2026-12-07 |
+| U-MIR-04 | The calibrated aim `aim_deg` is up positive: −1.2 puts the cutoff 1.2° below the reference; the mirror command clamps the aim to −4…−0.5°, so with zero error the cutoff is always at least 0.5° and at most 4° below the reference, even with a non-finite or out-of-order bound; a non-finite aim uses the default −1.2 | FW §2, §3 D | Pass (host), 2026-12-07 |
 | U-MIR-05 | `level_offset` is clamped to ±2° when the mirror uses it, a non-finite value counts as 0, and it has no effect with `follow_road` on | FW §2 | Pass (host), 2026-12-07 |
 
 ### IMU conversion and loss
@@ -92,7 +92,7 @@ Status is "–" until a test exists or has been run.
 | U-CAL-02 | Rocking the wheel yields the main axis of the gyro motion as the pitch axis | FW §3 C | – |
 | U-CAL-03 | With the head mounted up to 10° off in any direction, pitch is still measured correctly after calibration | FW §3 | – |
 | U-CAL-04 | Calibration values survive a save and load round trip | FW §3 | – |
-| U-CAL-05 | In trim mode (step A) the mirror holds the trim: no pitch correction and an aim of 0, whatever the IMU reads; leaving trim mode restores the calibrated aim | FW §3 A | – |
+| U-CAL-05 | Trim mode (step A) starts only while `still` (FW §13) and ends as soon as `moving`, back to the clamped calibrated aim; in it the mirror holds the trim: no pitch correction and an aim of 0, whatever the IMU reads | FW §3 A, §2, §13 | – |
 
 ### Auto-off
 

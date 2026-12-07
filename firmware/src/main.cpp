@@ -25,7 +25,10 @@ namespace {
 
 const hl::PitchFilterParams kFilterParams;
 const hl::RoadFollowParams kRoadParams;
-const hl::MirrorParams kMirrorParams;
+constexpr hl::MirrorParams kMirrorParams;
+static_assert(hl::mirror_params_valid(kMirrorParams), "mirror parameters out of range");
+static_assert(board::kAimDeg >= kMirrorParams.aim_min_deg && board::kAimDeg <= kMirrorParams.aim_max_deg,
+              "bench aim outside AIM_MIN..AIM_MAX");
 const hl::ImuWatchParams kWatchParams;
 const hl::ServoPwmParams kServoParams;
 const hl::ImuMount kMount;   // bench default: board flat, x forward, z up

@@ -65,6 +65,26 @@ void test_U_MIR_04_aim_is_up_positive_and_clamped_below_the_reference() {
     odd = MirrorParams{};
     odd.aim_max_deg = -5.0f;      // min above max can't raise the aim
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, -5.0f, aim_clamp(odd, 1.0f));
+    MirrorParams bad;             // non-finite bounds and default fall back to the ceiling
+    bad.aim_max_deg = nan;
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, aim_clamp(bad, 1.0f));
+    bad = MirrorParams{};
+    bad.aim_min_deg = nan;
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, aim_clamp(bad, 1.0f));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, aim_clamp(bad, -2.0f));
+    bad = MirrorParams{};
+    bad.aim_default_deg = nan;
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, aim_clamp(bad, nan));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, 2.0f * mirror_command(bad, 0.0f, inf));
+    // The build-time check rejects the same parameter sets.
+    TEST_ASSERT_TRUE(mirror_params_valid(MirrorParams{}));
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.aim_max_deg = 0.0f;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.level_offset_max_deg = nan;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
 }
 
 void test_U_MIR_05_level_offset_is_bounded() {
@@ -84,6 +104,9 @@ void test_U_MIR_05_level_offset_is_bounded() {
     MirrorParams neg;   // the bound is a magnitude
     neg.level_offset_max_deg = -2.0f;
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, 1.0f, mirror_pitch_error(neg, 3.0f, 9.0f, false, 5.0f));
+    MirrorParams bad;   // a non-finite bound allows no offset
+    bad.level_offset_max_deg = nan;
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 3.0f, mirror_pitch_error(bad, 3.0f, 9.0f, false, 5.0f));
 }
 
 int main() {

@@ -21,16 +21,25 @@ struct MirrorParams {
     float aim_default_deg = -1.2f;   // used when the stored aim isn't a finite number
     float level_offset_max_deg = 2.0f;   // level_offset bound, each way (provisional)
 };
-static_assert(MirrorParams{}.aim_max_deg <= kAimCeilingDeg, "default aim ceiling above AIM_MAX");
+// Build-time check for a parameter set: finite, in order, and under the ceiling (NaN fails every
+// comparison, so it fails here).
+constexpr bool mirror_params_valid(const MirrorParams& p) {
+    return p.aim_min_deg <= p.aim_default_deg && p.aim_default_deg <= p.aim_max_deg &&
+           p.aim_max_deg <= kAimCeilingDeg && p.aim_min_deg > -90.0f &&
+           p.level_offset_max_deg >= 0.0f && p.level_offset_max_deg < 90.0f &&
+           p.mirror_max_deg > 0.0f && p.mirror_max_deg < 90.0f;
+}
+static_assert(mirror_params_valid(MirrorParams{}), "default mirror parameters out of range");
 
 // Pitch error the mirror corrects: against the road when follow_road is on (default),
 // otherwise against gravity level plus level_offset.
-// level_offset is clamped to +/-level_offset_max_deg; a non-finite value gives 0.
+// level_offset is clamped to +/-level_offset_max_deg; a non-finite value (or bound) gives 0.
 float mirror_pitch_error(const MirrorParams& p, float pitch_deg, float road_deg, bool follow_road,
                          float level_offset_deg);
 
 // Calibrated aim clamped to aim_min_deg..aim_max_deg, with aim_max_deg capped at kAimCeilingDeg;
-// a non-finite value gives aim_default_deg (itself clamped to the same range).
+// a non-finite value gives aim_default_deg (itself clamped to the same range). A non-finite or
+// out-of-order bound falls back to the ceiling, so the result never rises above it.
 float aim_clamp(const MirrorParams& p, float aim_deg);
 
 // Mirror angle from nominal: -err/2 + aim/2 with the aim clamped (aim_clamp), then clamped
