@@ -4,6 +4,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+- IMU loss and recovery (firmware-spec §2, revised 2026-12-06): an IMU that lost power and came back unconfigured was trusted again as soon as it acknowledged reads, holding the mirror wherever it was. A read now also fails on an implausible sample (10 identical samples in a row, or above 16 g); the trip re-initialises the IMU (bus clear, software reset, configuration read back), retried every 100 ms; recovery waits 100 ms, then needs a steady run of good reads (1 s after a recent trip) and re-seeds the filter from it. Boot goes through the same path, so a missing IMU at power-on is retried and the first seed comes from settled data. I²C timeout cut to 2 ms. Tests U-IMU-04..07 (host), bench B-IMU-02 and ride R-IMU-01 added. Board build only; not yet run on hardware.
+
 ### Added
 - First fresh-context review (Fable, 2026-12-06) filed: 13 public issues (#44 to #56) and 6 private draft security advisories. CLAUDE.md: findings of the kind `SECURITY.md` keeps private are filed as private advisories, not public issues (owner).
 - Fable reviews (owner, 2026-12-06): CLAUDE.md gains three rules. Fable checks every high-level design before implementation, reviews every commit before its PR is merged, and runs a fresh-context review of the whole repository when the volume of change justifies it, its findings filed as GitHub issues. The first one started on 2026-12-06.

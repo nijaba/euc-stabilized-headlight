@@ -63,17 +63,205 @@ void test_U_IMU_03_pitch_rate_is_positive_nose_up_for_any_mounting() {
     }
 }
 
-void test_U_IMU_04_a_run_of_failed_reads_trips_the_fallback_and_good_reads_recover() {
+namespace {
+
+// A live sample: about 1 g along z plus the given extra force (counts), with noise that
+// changes the gyro x word every read, as a configured sensor's would.
+ImuRaw live(int i, int16_t ax = 0, int16_t ay = 0, int16_t az = 1025, int16_t gx = 0) {
+    return {static_cast<int16_t>(300 + i % 5), static_cast<int16_t>(gx + i % 2), 0, 0, ax, ay, az};
+}
+
+const ImuRaw kZeros{0, 0, 0, 0, 0, 0, 0};   // a powered-down LSM6DSO32 acknowledges and reads this
+
+// Settle after a successful re-initialisation: the caller is told not to read.
+void settle(ImuWatch& w, const ImuWatchParams& p) {
+    for (int i = 0; i < p.settle_steps; ++i) {
+        TEST_ASSERT_FALSE(imu_watch_wants_read(w));
+        const ImuWatchOut o = imu_watch_step(w, p, false, kZeros);
+        TEST_ASSERT_TRUE(o.lost);
+        TEST_ASSERT_FALSE(o.reinit);
+    }
+    TEST_ASSERT_TRUE(imu_watch_wants_read(w));
+}
+
+// Boot to a trusted IMU: begin() succeeds, the outputs settle, 20 good steady reads.
+void boot(ImuWatch& w, const ImuWatchParams& p) {
+    imu_watch_reinit_done(w, p, true);
+    settle(w, p);
+    for (int i = 0; i < p.good_to_recover; ++i) imu_watch_step(w, p, true, live(i));
+    TEST_ASSERT_FALSE(w.lost);
+}
+
+// Feed a recovery run of n reads of the same steady sample pattern; returns the last output.
+ImuWatchOut run_live(ImuWatch& w, const ImuWatchParams& p, int n, int16_t ax = 0, int16_t az = 1025,
+                     int16_t gx = 0) {
+    ImuWatchOut o{};
+    for (int i = 0; i < n; ++i) o = imu_watch_step(w, p, true, live(i, ax, 0, az, gx));
+    return o;
+}
+
+}  // namespace
+
+void test_U_IMU_04_a_run_of_failed_reads_trips_the_fallback_and_asks_for_a_reinit() {
     ImuWatch w;
-    ImuWatchParams p;   // trip after 5 failures, recover after 20 good reads
-    for (int i = 0; i < 4; ++i) TEST_ASSERT_FALSE(imu_watch_step(w, p, false));
-    TEST_ASSERT_FALSE(imu_watch_step(w, p, true));             // a glitch, then a good read: reset
-    for (int i = 0; i < 4; ++i) TEST_ASSERT_FALSE(imu_watch_step(w, p, false));
-    TEST_ASSERT_TRUE(imu_watch_step(w, p, false));             // fifth in a row: lost
-    for (int i = 0; i < 19; ++i) TEST_ASSERT_TRUE(imu_watch_step(w, p, true));
-    TEST_ASSERT_TRUE(imu_watch_step(w, p, false));             // a failure restarts the count
-    for (int i = 0; i < 19; ++i) TEST_ASSERT_TRUE(imu_watch_step(w, p, true));
-    TEST_ASSERT_FALSE(imu_watch_step(w, p, true));             // twentieth good read: trusted again
+    const ImuWatchParams p;   // trip after 5 failures
+    boot(w, p);
+    for (int i = 0; i < 4; ++i) {
+        const ImuWatchOut o = imu_watch_step(w, p, false, kZeros);
+        TEST_ASSERT_FALSE(o.lost);
+        TEST_ASSERT_FALSE(o.use_sample);                       // a glitch reuses the last sample
+    }
+    TEST_ASSERT_TRUE(imu_watch_step(w, p, true, live(1)).use_sample);   // a good read: reset
+    for (int i = 0; i < 4; ++i) TEST_ASSERT_FALSE(imu_watch_step(w, p, false, kZeros).lost);
+    const ImuWatchOut o = imu_watch_step(w, p, false, kZeros);          // fifth in a row
+    TEST_ASSERT_TRUE(o.lost);
+    TEST_ASSERT_TRUE(o.reinit);                                // re-initialise straight away
+    TEST_ASSERT_FALSE(imu_watch_wants_read(w));                // and read nothing until then
+    // twenty acknowledged reads no longer bring it back without a re-initialisation
+    for (int i = 0; i < 40; ++i) TEST_ASSERT_TRUE(imu_watch_step(w, p, true, live(i)).lost);
+}
+
+void test_U_IMU_05_implausible_samples_count_as_failed_reads() {
+    const ImuWatchParams p;
+    // a powered-down IMU: acknowledged reads of one repeated sample. The first 9 are used,
+    // the 10th and later fail, and the 14th (the 5th failure) trips the fallback.
+    {
+        ImuWatch w;
+        boot(w, p);
+        for (int i = 0; i < 9; ++i) TEST_ASSERT_TRUE(imu_watch_step(w, p, true, kZeros).use_sample);
+        for (int i = 0; i < 4; ++i) {
+            const ImuWatchOut o = imu_watch_step(w, p, true, kZeros);
+            TEST_ASSERT_FALSE(o.use_sample);
+            TEST_ASSERT_FALSE(o.lost);
+        }
+        TEST_ASSERT_TRUE(imu_watch_step(w, p, true, kZeros).lost);
+    }
+    // a frozen live value is caught the same way
+    {
+        ImuWatch w;
+        boot(w, p);
+        const ImuRaw frozen = live(3);
+        for (int i = 0; i < 13; ++i) TEST_ASSERT_FALSE(imu_watch_step(w, p, true, frozen).lost);
+        TEST_ASSERT_TRUE(imu_watch_step(w, p, true, frozen).lost);
+    }
+    // above 16 g is implausible; 15 g is a hard hit, not a fault
+    {
+        ImuWatch w;
+        boot(w, p);
+        TEST_ASSERT_TRUE(imu_watch_step(w, p, true, live(1, 0, 0, 15 * 1025)).use_sample);
+        for (int i = 0; i < 4; ++i) TEST_ASSERT_FALSE(imu_watch_step(w, p, true, live(i, 0, 0, 17 * 1025)).use_sample);
+        TEST_ASSERT_TRUE(imu_watch_step(w, p, true, live(5, 0, 0, 17 * 1025)).lost);
+    }
+    // free fall (about 0 g, noisy) is plausible: no lower norm bound
+    {
+        ImuWatch w;
+        boot(w, p);
+        for (int i = 0; i < 100; ++i) TEST_ASSERT_TRUE(imu_watch_step(w, p, true, live(i, 0, 0, 0)).use_sample);
+    }
+    // a bus error carries no sample and restarts the repeat count
+    {
+        ImuWatch w;
+        boot(w, p);
+        for (int i = 0; i < 9; ++i) imu_watch_step(w, p, true, kZeros);
+        TEST_ASSERT_FALSE(imu_watch_step(w, p, false, kZeros).use_sample);
+        TEST_ASSERT_TRUE(imu_watch_step(w, p, true, kZeros).use_sample);
+    }
+}
+
+void test_U_IMU_06_recovery_needs_a_reinit_a_settle_time_and_a_run_of_good_reads_then_reseeds() {
+    const ImuWatchParams p;
+    // boot with the IMU absent: lost, no reads, begin() retried every 100 ms
+    ImuWatch w;
+    TEST_ASSERT_TRUE(w.lost);
+    TEST_ASSERT_FALSE(imu_watch_wants_read(w));
+    imu_watch_reinit_done(w, p, false);   // setup()'s begin() failed
+    for (int k = 0; k < 3; ++k) {
+        for (int i = 0; i < p.retry_steps - 1; ++i) {
+            const ImuWatchOut o = imu_watch_step(w, p, false, kZeros);
+            TEST_ASSERT_TRUE(o.lost);
+            TEST_ASSERT_FALSE(o.reinit);
+            TEST_ASSERT_FALSE(imu_watch_wants_read(w));
+        }
+        TEST_ASSERT_TRUE(imu_watch_step(w, p, false, kZeros).reinit);
+        imu_watch_reinit_done(w, p, false);
+    }
+    // plugged in: begin() succeeds, the outputs settle, then 20 good reads
+    TEST_ASSERT_FALSE(imu_watch_step(w, p, false, kZeros).reinit);
+    for (int i = 0; i < p.retry_steps - 2; ++i) imu_watch_step(w, p, false, kZeros);
+    TEST_ASSERT_TRUE(imu_watch_step(w, p, false, kZeros).reinit);
+    imu_watch_reinit_done(w, p, true);
+    settle(w, p);
+    // tilted 10 deg nose up at rest: acc = (sin, 0, cos) * 1025 counts
+    const int16_t ax = static_cast<int16_t>(1025 * std::sin(10 * kDeg));
+    const int16_t az = static_cast<int16_t>(1025 * std::cos(10 * kDeg));
+    ImuWatchOut o = run_live(w, p, p.good_to_recover - 1, ax, az);
+    TEST_ASSERT_TRUE(o.lost);
+    TEST_ASSERT_FALSE(o.reseed);
+    o = imu_watch_step(w, p, true, live(19, ax, 0, az));
+    TEST_ASSERT_FALSE(o.lost);
+    TEST_ASSERT_TRUE(o.reseed);
+    TEST_ASSERT_TRUE(o.use_sample);
+    const ImuSample seed{o.reseed_acc_g, {0, 0, 0}, 25.0f};
+    TEST_ASSERT_FLOAT_WITHIN(0.1f, 10.0f, pitch_inputs(seed, ImuMount{}).acc_pitch_deg);
+    TEST_ASSERT_FALSE(imu_watch_step(w, p, true, live(20, ax, 0, az)).reseed);   // once only
+
+    // a failure during the recovery run: unconfigured again, re-initialised 100 ms later
+    for (int i = 0; i < p.fail_to_trip; ++i) imu_watch_step(w, p, false, kZeros);
+    TEST_ASSERT_TRUE(w.lost);
+    imu_watch_reinit_done(w, p, true);
+    settle(w, p);
+    run_live(w, p, 10);
+    TEST_ASSERT_FALSE(imu_watch_step(w, p, false, kZeros).reinit);
+    TEST_ASSERT_FALSE(imu_watch_wants_read(w));
+    for (int i = 0; i < p.retry_steps - 1; ++i) TEST_ASSERT_FALSE(imu_watch_step(w, p, false, kZeros).reinit);
+    TEST_ASSERT_TRUE(imu_watch_step(w, p, false, kZeros).reinit);
+
+    // re-initialised but still reading one repeated sample: never trusted
+    imu_watch_reinit_done(w, p, true);
+    settle(w, p);
+    for (int i = 0; i < 9; ++i) TEST_ASSERT_TRUE(imu_watch_step(w, p, true, kZeros).lost);
+    TEST_ASSERT_TRUE(imu_watch_step(w, p, true, kZeros).lost);
+    TEST_ASSERT_FALSE(imu_watch_wants_read(w));   // the 10th failed: unconfigured again
+}
+
+void test_U_IMU_07_recovery_waits_for_a_steady_run_and_slows_down_after_a_recent_trip() {
+    const ImuWatchParams p;
+    ImuWatch w;
+    imu_watch_reinit_done(w, p, true);
+    settle(w, p);
+    // braking at 0.5 g: |acc| = 1.12 g, not steady; stays lost without re-initialising
+    ImuWatchOut o = run_live(w, p, p.good_to_recover, 512, 1025);
+    TEST_ASSERT_TRUE(o.lost);
+    TEST_ASSERT_TRUE(o.unsteady);
+    TEST_ASSERT_TRUE(imu_watch_wants_read(w));
+    // free fall
+    o = run_live(w, p, p.good_to_recover, 0, 0);
+    TEST_ASSERT_TRUE(o.lost);
+    TEST_ASSERT_TRUE(o.unsteady);
+    // turning at 10 deg/s
+    o = run_live(w, p, p.good_to_recover, 0, 1025, 571);
+    TEST_ASSERT_TRUE(o.lost);
+    TEST_ASSERT_TRUE(o.unsteady);
+    // an offset unit reading 1.04 g at rest still recovers
+    o = run_live(w, p, p.good_to_recover, 0, 1066);
+    TEST_ASSERT_FALSE(o.lost);
+    TEST_ASSERT_TRUE(o.reseed);
+
+    // tripped again 2 s later: the next recovery needs 200 good reads (1 s), not 20
+    run_live(w, p, 400);
+    for (int i = 0; i < p.fail_to_trip; ++i) imu_watch_step(w, p, false, kZeros);
+    TEST_ASSERT_TRUE(w.lost);
+    imu_watch_reinit_done(w, p, true);
+    settle(w, p);
+    TEST_ASSERT_TRUE(run_live(w, p, p.good_to_recover_flap - 1).lost);
+    TEST_ASSERT_TRUE(run_live(w, p, 1).reseed);
+
+    // tripped after more than 10 s of good running: 20 reads again
+    run_live(w, p, p.flap_window + 1);
+    for (int i = 0; i < p.fail_to_trip; ++i) imu_watch_step(w, p, false, kZeros);
+    imu_watch_reinit_done(w, p, true);
+    settle(w, p);
+    TEST_ASSERT_TRUE(run_live(w, p, p.good_to_recover).reseed);
 }
 
 int main() {
@@ -81,6 +269,9 @@ int main() {
     RUN_TEST(test_U_IMU_01_raw_counts_convert_at_the_configured_full_scales);
     RUN_TEST(test_U_IMU_02_accelerometer_pitch_follows_the_mounting);
     RUN_TEST(test_U_IMU_03_pitch_rate_is_positive_nose_up_for_any_mounting);
-    RUN_TEST(test_U_IMU_04_a_run_of_failed_reads_trips_the_fallback_and_good_reads_recover);
+    RUN_TEST(test_U_IMU_04_a_run_of_failed_reads_trips_the_fallback_and_asks_for_a_reinit);
+    RUN_TEST(test_U_IMU_05_implausible_samples_count_as_failed_reads);
+    RUN_TEST(test_U_IMU_06_recovery_needs_a_reinit_a_settle_time_and_a_run_of_good_reads_then_reseeds);
+    RUN_TEST(test_U_IMU_07_recovery_waits_for_a_steady_run_and_slows_down_after_a_recent_trip);
     return UNITY_END();
 }
