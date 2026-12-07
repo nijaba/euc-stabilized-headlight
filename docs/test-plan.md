@@ -10,7 +10,7 @@ Every test has an ID. This file is the full list of what's covered.
 | `R-` | Ride tests | On the wheel, with serial or flash logs | The Status column here |
 | `C-` | Packaging checks | `cad/render.sh`, against the OpenSCAD model | `cad/renders/checks.txt` and the Status column here |
 
-**Naming.** An automated test's function name starts with its ID, with `-` replaced by `_`. For example, `U-FILT-02` is `test_U_FILT_02_braking_does_not_tilt`. U-PLAN-01 checks that every `U-` ID in this file has a test and every test's ID is in this file.
+**Naming.** An automated test's function name starts with its ID, with `-` replaced by `_`. For example, `U-FILT-02` is `test_U_FILT_02_braking_does_not_tilt`. U-PLAN-01 checks that every `U-` ID in this file has a test, every test's ID is in this file, and every test function has a `RUN_TEST` call in its file.
 
 **Rules.**
 - Pure modules take `now` and sensor readings as inputs. No test depends on the date or the wall clock.
@@ -25,7 +25,8 @@ Status is "–" until a test exists or has been run.
 
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
-| U-PLAN-01 | Every test name's ID has a row in this plan, and every `U-` row whose status isn't "–" (not automated yet) has a test (`firmware/test/test_plan`) | — | Pass (host), 2026-11-22 |
+| U-PLAN-01 | Every test name's ID has a row in this plan; every test function has a `RUN_TEST` call in its file, outside comments and strings (one with none fails the check; a text scan, so it does not see `#if 0`); and every `U-` row whose status isn't "–" (not automated yet) has a test with a `RUN_TEST` call (`firmware/test/test_plan`) | — | Pass (host), 2026-12-07 |
+| U-PLAN-02 | The U-PLAN-01 scanner counts a test only when a `RUN_TEST` call for it sits outside comments, string literals (raw ones included) and character literals, ignores test-like text inside them (escaped quotes, prefixed literals, and strings and `//` comments continued by a backslash, LF or CRLF, included), and isn't thrown off by digit separators (`firmware/test/test_plan`) | — | Pass (host), 2026-12-07 |
 
 ### Pitch filter
 
