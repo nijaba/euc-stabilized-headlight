@@ -40,8 +40,28 @@ std::string trim(const std::string& s) {
     return s.substr(a, b - a + 1);
 }
 
+bool raw_prefix(const std::string& w) {
+    return w == "R" || w == "uR" || w == "UR" || w == "LR" || w == "u8R";
+}
+
+bool char_prefix(const std::string& w) { return w == "u" || w == "U" || w == "L" || w == "u8"; }
+
 bool ident_char(char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+}
+
+// The identifier (or number) that ends just before position i, e.g. "u8" in u8'a'.
+std::string word_before(const std::string& src, size_t i) {
+    size_t j = i;
+    while (j > 0 && ident_char(src[j - 1])) --j;
+    return src.substr(j, i - j);
+}
+
+// True when the newline at position i ends a line that finishes with a backslash, so
+// the next line continues it.
+bool continued(const std::string& src, size_t i) {
+    if (i > 0 && src[i - 1] == '\\') return true;
+    return i > 1 && src[i - 1] == '\r' && src[i - 2] == '\\';
 }
 
 // C++ source with comments, string literals and character literals blanked out
@@ -54,15 +74,16 @@ std::string code_only(const std::string& src) {
     while (i < n) {
         const char c = src[i];
         if (c == '/' && i + 1 < n && src[i + 1] == '/') {
-            while (i < n && src[i] != '\n') ++i;
+            // A line comment ends at a newline, unless a backslash continues the line.
+            for (; i < n && !(src[i] == '\n' && !continued(src, i)); ++i)
+                if (src[i] == '\n') out += '\n';
             out += ' ';
         } else if (c == '/' && i + 1 < n && src[i + 1] == '*') {
             const auto end = src.find("*/", i + 2);
             const size_t stop = end == std::string::npos ? n : end + 2;
             for (; i < stop; ++i) if (src[i] == '\n') out += '\n';
             out += ' ';
-        } else if (c == '"' && i > 0 && src[i - 1] == 'R' && (i < 2 || !ident_char(src[i - 2]) ||
-                   src[i - 2] == 'u' || src[i - 2] == 'U' || src[i - 2] == 'L' || src[i - 2] == '8')) {
+        } else if (c == '"' && raw_prefix(word_before(src, i))) {
             // Raw string R"delim( ... )delim"
             const auto open = src.find('(', i + 1);
             if (open == std::string::npos) { i = n; break; }
@@ -71,10 +92,11 @@ std::string code_only(const std::string& src) {
             const size_t stop = end == std::string::npos ? n : end + close.size();
             for (; i < stop; ++i) if (src[i] == '\n') out += '\n';
             out += ' ';
-        } else if (c == '"' || (c == '\'' && !(i > 0 && ident_char(src[i - 1])))) {
-            // String or character literal. A ' right after an identifier character is
-            // a digit separator (1'000, 0xFF'FF); prefixed ones like u'a' are left as
-            // code, which is harmless here.
+        } else if (c == '"' || (c == '\'' && (word_before(src, i).empty() ||
+                                              char_prefix(word_before(src, i))))) {
+            // String or character literal, prefixed ones (u8'a', L'a') included. Any
+            // other ' right after an identifier character or digit is a digit separator
+            // (1'000, 0xFF'FF).
             ++i;
             while (i < n && src[i] != c && src[i] != '\n') i += (src[i] == '\\') ? 2 : 1;
             if (i < n && src[i] == c) ++i;
@@ -191,14 +213,36 @@ void test_U_PLAN_02_scan_counts_only_tests_that_run() {
     TEST_ASSERT_TRUE(s.run_ids.empty());
     TEST_ASSERT_TRUE(s.not_run.empty());
 
-    // Raw strings: a RUN_TEST between quotes inside one does not count, and one with
-    // a lone embedded quote ends at its own delimiter, so a real RUN_TEST after it
-    // still counts.
-    s = scan_source("void test_U_AA_07_e() {}\nvoid test_U_AA_08_f() {}\nint main() {\n"
-                    "  const char* r = R\"x(\" RUN_TEST(test_U_AA_07_e); \")x\";\n"
+    // Raw strings: one ends only at its own delimiter, so a RUN_TEST after a )" or
+    // between quotes inside it does not count, and one with a lone embedded quote
+    // still ends there, so a real RUN_TEST after it counts.
+    s = scan_source("void test_U_AA_07_e() {}\nvoid test_U_AA_08_f() {}\n"
+                    "void test_U_AA_12_q() {}\nint main() {\n"
+                    "  const char* r = R\"x()\" RUN_TEST(test_U_AA_07_e); )x\";\n"
+                    "  const char* p = u8R\"(\" RUN_TEST(test_U_AA_12_q); \")\";\n"
                     "  const char* q = R\"(\")\"; RUN_TEST(test_U_AA_08_f);\n}\n");
     TEST_ASSERT_TRUE(s.not_run.count("test_U_AA_07_e") == 1);
+    TEST_ASSERT_TRUE(s.not_run.count("test_U_AA_12_q") == 1);
     TEST_ASSERT_TRUE(s.run_ids.count("U-AA-08") == 1);
+
+    // Escaped quotes stay inside their string; a line comment continued by a
+    // backslash hides the next line too; a prefixed quote character literal does not
+    // open a string. None of these RUN_TESTs count.
+    s = scan_source("void test_U_AA_13_j() {}\nvoid test_U_AA_15_l() {}\n"
+                    "void test_U_AA_16_m() {}\nint main() {\n"
+                    "  wchar_t w = L'\"'; puts(\"RUN_TEST(test_U_AA_13_j);\");\n"
+                    "  // note \\\n  RUN_TEST(test_U_AA_15_l);\n"
+                    "  puts(\"\\\" RUN_TEST(test_U_AA_16_m); \");\n}\n");
+    TEST_ASSERT_TRUE(s.run_ids.empty());
+    TEST_ASSERT_TRUE(s.not_run.size() == 3);
+
+    // A prefixed quote character literal ends where it should, and an unterminated
+    // literal stops at the end of its line: the RUN_TEST after each counts.
+    s = scan_source("void test_U_AA_14_k() {}\nvoid test_U_AA_17_n() {}\nint main() {\n"
+                    "  char8_t c = u8'\"'; RUN_TEST(test_U_AA_14_k);\n"
+                    "#error 'unterminated\n  RUN_TEST(test_U_AA_17_n);\n}\n");
+    TEST_ASSERT_TRUE(s.run_ids.count("U-AA-14") == 1);
+    TEST_ASSERT_TRUE(s.run_ids.count("U-AA-17") == 1);
 
     // A quote character literal does not open a string, and a digit separator
     // (decimal or after a hex digit) does not open a character literal: the RUN_TEST
