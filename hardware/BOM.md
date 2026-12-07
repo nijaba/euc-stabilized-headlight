@@ -152,7 +152,8 @@ For firmware and bench testing before the protoboard or any PCB. Most of it is t
 | USB-C power meter | Inline USB-C voltage/current meter | 1 | 20.00 | 20.00 | [search](https://www.amazon.com/s?k=usb+c+power+meter) | No (test tool) |
 | Lux meter | Basic digital lux meter | 1 | 20.00 | 20.00 | [search](https://www.amazon.com/s?k=digital+lux+meter) | No (test tool) |
 | LED failsafe foldback | Second NTC (0.55), OPA2171 (2.50), 78L05 (0.40), LM4040 2.048 V TO-92 (1.30), 2 × 1N4148 (0.20), 3 × 100 nF (0.30) from section B, plus a SOIC-8-to-DIP adapter (about 2.95) and a 10 k multi-turn trimmer (Bourns 3296W, about 2.55) to set the start point on the bench; adapter and trimmer prices to confirm at ordering | 1 | 10.75 | 10.75 | see section B; [trimmer](https://www.digikey.com/en/products/result?keywords=3296W-1-103LF), [adapter](https://www.adafruit.com/product/1212) | Yes, except the trimmer and adapter (added 2026-12-06, design §7) |
-| **Total** | | | | **361.78** | | about $265 of it goes into the build |
+| Spare floor reference | TI LM4040C20ILP, 2.048 V shunt reference, TO-92 | 1 | 1.30 | 1.30 | [search](https://www.digikey.com/en/products/result?keywords=LM4040C20ILP) | No: a spare in case B-DRV-06's bridged-diode case moves the first one (owner, 2026-12-07) |
+| **Total** | | | | **363.08** | | about $265 of it goes into the build |
 
 **Bench tools (skip what you own, added 2026-11-22).** The phase 2–3 bench tests need these too. They are general workshop tools, so they are not in the kit total above. Prices are estimates.
 
