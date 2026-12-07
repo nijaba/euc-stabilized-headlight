@@ -40,8 +40,8 @@ float mirror_pitch_error(const MirrorParams& p, float pitch_deg, float road_deg,
                          float level_offset_deg);
 
 // Calibrated aim clamped to aim_min_deg..aim_max_deg, with aim_max_deg capped at kAimCeilingDeg;
-// a non-finite value gives aim_default_deg (itself clamped to the same range). A NaN bound falls
-// back to the ceiling; whatever the bounds, the result never rises above the ceiling.
+// a non-finite value gives aim_default_deg (itself clamped to the same range). A non-finite bound
+// falls back to the ceiling; whatever the bounds, the result never rises above the ceiling.
 float aim_clamp(const MirrorParams& p, float aim_deg);
 
 // Mirror angle from nominal: -err/2 + aim/2 with the aim clamped (aim_clamp), then clamped

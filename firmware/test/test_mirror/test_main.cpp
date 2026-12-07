@@ -73,6 +73,13 @@ void test_U_MIR_04_aim_is_up_positive_and_clamped_below_the_reference() {
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, aim_clamp(bad, 1.0f));
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, aim_clamp(bad, -2.0f));
     bad = MirrorParams{};
+    bad.aim_max_deg = -inf;
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, aim_clamp(bad, 1.0f));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -1.2f, aim_clamp(bad, -1.2f));
+    bad = MirrorParams{};
+    bad.aim_min_deg = -inf;
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, aim_clamp(bad, -9.0f));
+    bad = MirrorParams{};
     bad.aim_default_deg = nan;
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, aim_clamp(bad, nan));
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, 2.0f * mirror_command(bad, 0.0f, inf));

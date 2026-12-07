@@ -14,9 +14,9 @@ float mirror_pitch_error(const MirrorParams& p, float pitch_deg, float road_deg,
 }
 
 float aim_clamp(const MirrorParams& p, float aim_deg) {
-    // Written so that a NaN bound fails each comparison and falls back to the ceiling.
-    const float hi = (p.aim_max_deg <= kAimCeilingDeg) ? p.aim_max_deg : kAimCeilingDeg;
-    const float lo = (p.aim_min_deg <= hi) ? p.aim_min_deg : hi;
+    // A non-finite or out-of-order bound falls back to the ceiling.
+    const float hi = (std::isfinite(p.aim_max_deg) && p.aim_max_deg <= kAimCeilingDeg) ? p.aim_max_deg : kAimCeilingDeg;
+    const float lo = (std::isfinite(p.aim_min_deg) && p.aim_min_deg <= hi) ? p.aim_min_deg : hi;
     float aim = std::isfinite(aim_deg) ? aim_deg : p.aim_default_deg;
     if (!std::isfinite(aim)) aim = hi;
     return std::clamp(aim, lo, hi);
