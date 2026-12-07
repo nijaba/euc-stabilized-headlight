@@ -60,6 +60,11 @@ void test_U_MIR_05_level_offset_is_bounded() {
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, 1.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, 5.0f));
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, 5.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, -5.0f));
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, 3.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, nan));
+    const float inf = std::numeric_limits<float>::infinity();
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 3.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, inf));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 3.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, -inf));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 1.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, 2.0f));    // at the bound
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 5.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, -2.0f));
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, -6.0f, mirror_pitch_error(p, 3.0f, 9.0f, true, 5.0f));   // road
 }
 
