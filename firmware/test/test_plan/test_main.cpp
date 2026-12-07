@@ -100,7 +100,13 @@ std::string code_only(const std::string& src) {
             // other ' right after an identifier character or digit is a digit separator
             // (1'000, 0xFF'FF).
             ++i;
-            while (i < n && src[i] != c && src[i] != '\n') i += (src[i] == '\\') ? 2 : 1;
+            // A backslash escapes the next character, or continues the literal onto the
+            // next line, whether that line ends in LF or CRLF.
+            while (i < n && src[i] != c && src[i] != '\n') {
+                if (src[i] != '\\') ++i;
+                else if (i + 2 < n && src[i + 1] == '\r' && src[i + 2] == '\n') i += 3;
+                else i += 2;
+            }
             if (i < n && src[i] == c) ++i;
             out += ' ';
         } else {
@@ -227,17 +233,20 @@ void test_U_PLAN_02_scan_counts_only_tests_that_run() {
     TEST_ASSERT_TRUE(s.not_run.count("test_U_AA_12_q") == 1);
     TEST_ASSERT_TRUE(s.run_ids.count("U-AA-08") == 1);
 
-    // Escaped quotes stay inside their string; a line comment continued by a
-    // backslash hides the next line too; a prefixed quote character literal does not
+    // Escaped quotes stay inside their string; a string or line comment continued by
+    // a backslash (LF or CRLF) hides the next line too; a prefixed quote character literal does not
     // open a string. None of these RUN_TESTs count.
     s = scan_source("void test_U_AA_13_j() {}\nvoid test_U_AA_15_l() {}\n"
-                    "void test_U_AA_16_m() {}\nvoid test_U_AA_18_o() {}\nint main() {\n"
+                    "void test_U_AA_16_m() {}\nvoid test_U_AA_18_o() {}\n"
+                    "void test_U_AA_19_p() {}\nvoid test_U_AA_20_r() {}\nint main() {\n"
+                    "  puts(\"LF continued \\\n RUN_TEST(test_U_AA_19_p); \");\n"
+                    "  puts(\"CRLF continued \\\r\n RUN_TEST(test_U_AA_20_r); \");\r\n"
                     "  // note, CRLF line end \\\r\n  RUN_TEST(test_U_AA_18_o);\r\n"
                     "  wchar_t w = L'\"'; puts(\"RUN_TEST(test_U_AA_13_j);\");\n"
                     "  // note \\\n  RUN_TEST(test_U_AA_15_l);\n"
                     "  puts(\"\\\" RUN_TEST(test_U_AA_16_m); \");\n}\n");
     TEST_ASSERT_TRUE(s.run_ids.empty());
-    TEST_ASSERT_TRUE(s.not_run.size() == 4);
+    TEST_ASSERT_TRUE(s.not_run.size() == 6);
 
     // A prefixed quote character literal ends where it should, and an unterminated
     // literal stops at the end of its line: the RUN_TEST after each counts.
