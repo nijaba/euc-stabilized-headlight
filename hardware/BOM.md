@@ -38,10 +38,16 @@ Prices: approximate USD street prices, Nov 2026. **Check the live pages before o
 | Input fuse | Littelfuse RXEF250 PTC, 2.5 A hold | 1 | 0.60 | 0.60 | [search](https://www.digikey.com/en/products/result?keywords=RXEF250) | Resettable |
 | Bulk caps | 220 µF 35 V (input) + 470 µF 10 V (servo rail), low-ESR electrolytic | 2 | 0.50 | 1.00 | [search](https://www.digikey.com/en/products/result?keywords=220uF+35V+low+ESR+radial) |  |
 | Thermistor | Vishay NTCLE100E3103JB0, 10 k NTC | 1 | 0.55 | 0.55 | [search](https://www.digikey.com/en/products/result?keywords=NTCLE100E3103JB0) | Heatsink only (internal temperature comes from the IMU); fix with paste + Kapton |
-| Resistors | 1/4 W kit (need 120 k, 15 k, 10 k, 1 k ×3, 100 Ω) | 1 | 8.00 | 8.00 | [search](https://www.amazon.com/s?k=1/4W+metal+film+resistor+kit) | Skip if you have a kit |
+| Foldback thermistor | Vishay NTCLE100E3103JB0, 10 k NTC | 1 | 0.55 | 0.55 | [search](https://www.digikey.com/en/products/result?keywords=NTCLE100E3103JB0) | LED failsafe foldback (design §7, option E, 2026-12-06): a second NTC, independent of the MCU's, a leaded bead bonded with thermal epoxy (or clamped under a tab with paste + Kapton) on the hotter heatsink |
+| Foldback op-amp | Dual op-amp, 36 V, rail-to-rail output sinking 2 mA within 0.1 V of ground, −40 to 125 °C: TI OPA2171 (SOIC-8) | 1 | 2.50 | 2.50 | [search](https://www.digikey.com/en/products/result?keywords=OPA2171AIDR) | Powered from the LED rail; drives the floor reference's low side. Not an LM358/LM2904, whose output can't sink to near ground (design §7). Second section spare. Price to confirm at ordering |
+| Foldback 5 V regulator | 78L05, TO-92 (e.g. onsemi MC78L05ACP) | 1 | 0.40 | 0.40 | [search](https://www.digikey.com/en/products/result?keywords=MC78L05ACP) | Feeds the foldback's two dividers from the LED rail, so the stage doesn't depend on the head's 5 V rail |
+| Floor reference | LM4040, 2.048 V shunt reference, TO-92 (e.g. TI LM4040C20ILP) | 1 | 1.30 | 1.30 | [search](https://www.digikey.com/en/products/result?keywords=LM4040+2.048+TO-92) | Sets the failsafe floor (about 10–12%); fixed, not adjustable. Price to confirm at ordering |
+| Floor diodes | 1N4148, DO-35 | 2 | 0.10 | 0.20 | [search](https://www.digikey.com/en/products/result?keywords=1N4148+DO-35) | One per DIM line (anode at DIM); a low-leakage BAS116 on the custom PCB |
+| Foldback decoupling | 100 nF 50 V ceramic | 3 | 0.10 | 0.30 | [search](https://www.digikey.com/en/products/result?keywords=100nF+50V+ceramic+radial) | At the op-amp's supply pin and at the 78L05's input and output (330 nF at the input if it sits far from the LED rail's bulk capacitor) |
+| Resistors | 1/4 W kit (need 120 k, 15 k, 10 k, 1 k ×3, 100 Ω; foldback: 10 k ×2, 22 k, 150 k ×2, 1.8 k, 1.2 k, 220 Ω, 1 k, values set on the bench) | 1 | 8.00 | 8.00 | [search](https://www.amazon.com/s?k=1/4W+metal+film+resistor+kit) | Skip if you have a kit |
 | Protoboard | Adafruit Perma-Proto full-size (#1606), cut in half across the rows (two ~78 × 51 mm boards: one for the head, one spare) | 1 | 10.95 | 10.95 | [link](https://www.adafruit.com/product/1606) | Replaces the half-size #1609, out of stock (2026-11-22). Same strips and rails. Custom PCB later |
 | Wire | Silicone wire 22 AWG + 26 AWG | 1 | 10.00 | 10.00 | [search](https://www.amazon.com/s?k=silicone+wire+22+awg+26+awg+kit) |  |
-| **Subtotal** | | | | **106.69** | | |
+| **Subtotal** | | | | **111.94** | | |
 
 ## C. Optics & mechanism
 
@@ -145,7 +151,8 @@ For firmware and bench testing before the protoboard or any PCB. Most of it is t
 | Power | PD trigger board 15 V + USB-C cable, Pololu D30V30F5 5 V regulator, passives (section B, F); RXEF300 as well as RXEF250 to compare | 1 | 57.40 | 57.40 | see sections B, F | Yes |
 | USB-C power meter | Inline USB-C voltage/current meter | 1 | 20.00 | 20.00 | [search](https://www.amazon.com/s?k=usb+c+power+meter) | No (test tool) |
 | Lux meter | Basic digital lux meter | 1 | 20.00 | 20.00 | [search](https://www.amazon.com/s?k=digital+lux+meter) | No (test tool) |
-| **Total** | | | | **351.03** | | about $260 of it goes into the build |
+| LED failsafe foldback | Second NTC (0.55), OPA2171 (2.50), 78L05 (0.40), LM4040 2.048 V TO-92 (1.30), 2 × 1N4148 (0.20), 3 × 100 nF (0.30) from section B, plus a SOIC-8-to-DIP adapter (about 2.95) and a 10 k multi-turn trimmer (Bourns 3296W, about 2.55) to set the start point on the bench; adapter and trimmer prices to confirm at ordering | 1 | 10.75 | 10.75 | see section B; [trimmer](https://www.digikey.com/en/products/result?keywords=3296W-1-103LF), [adapter](https://www.adafruit.com/product/1212) | Yes, except the trimmer and adapter (added 2026-12-06, design §7) |
+| **Total** | | | | **361.78** | | about $265 of it goes into the build |
 
 **Bench tools (skip what you own, added 2026-11-22).** The phase 2–3 bench tests need these too. They are general workshop tools, so they are not in the kit total above. Prices are estimates.
 
@@ -177,13 +184,13 @@ For firmware and bench testing before the protoboard or any PCB. Most of it is t
 
 | | USD |
 |---|---|
-| Core build, cash outlay (sections A–G, excluding the 2 optional items) | **541** |
+| Core build, cash outlay (sections A–G, excluding the 2 optional items) | **547** |
 | Optional extras (XTC-3D coating, magnetic breakaway) | +35 |
 | Road-slope lidar (section H) | +59 |
 | Subtract if you already own a power bank, filament, resistor kit, wire, paste | −100 |
 | Packs and spools left over after one unit (inserts, screws, O-ring cord, bearings, mounts, sheet, plaster, half the protoboard…) | ≈ 141 |
-| **Material actually used per unit, without lidar or power bank** | **≈ 350** |
-| **With the lidar (the $450 limit applies here)** | **≈ 409** |
+| **Material actually used per unit, without lidar or power bank** | **≈ 355** |
+| **With the lidar (the $450 limit applies here)** | **≈ 414** |
 
 Tools not included: 3D printer, soldering iron with a heat-set insert tip, multimeter, glass cutter, drill and M3 tap.
 
