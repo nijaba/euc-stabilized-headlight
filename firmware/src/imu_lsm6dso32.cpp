@@ -30,7 +30,8 @@ bool Lsm6dso32::begin(TwoWire& wire, uint8_t addr) {
     for (int i = 0; i < 10 && !reset_done; ++i) {
         delayMicroseconds(50);
         uint8_t c = kSwReset;
-        reset_done = read_regs(kCtrl3C, &c, 1) && (c & kSwReset) == 0;
+        if (!read_regs(kCtrl3C, &c, 1)) return false;   // a bus error: don't wait out more timeouts
+        reset_done = (c & kSwReset) == 0;
     }
     if (!reset_done) return false;
 
@@ -44,7 +45,10 @@ bool Lsm6dso32::begin(TwoWire& wire, uint8_t addr) {
 
 void i2c_bus_clear(int sda, int scl) {
     pinMode(sda, INPUT_PULLUP);
-    digitalWrite(scl, HIGH);   // latch high first, so switching to output doesn't pull SCL low
+    // Make SCL a GPIO and latch it high before it becomes an output, so it isn't pulled low at
+    // once (digitalWrite is ignored on a pin that isn't set up as a GPIO).
+    pinMode(scl, INPUT_PULLUP);
+    digitalWrite(scl, HIGH);
     pinMode(scl, OUTPUT_OPEN_DRAIN);
     for (int i = 0; i < 9; ++i) {   // clock out whatever byte a slave is stuck in
         delayMicroseconds(5);

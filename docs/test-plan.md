@@ -203,7 +203,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 
 | ID | What it checks | Pass if | Status |
 |---|---|---|---|
-| B-IMU-02 | Unplug and replug the IMU while running, at boot (board powered with the IMU unplugged, then plugged in), and with SDA shorted to ground for 1 s; also log the at-rest accelerometer norm in six orientations | `IMU_LOST` within 0.1 s and mirrors at the calibrated aim; back to `RUN` within 0.5 s of a clean replug (1.5 s if the trip came within 10 s of boot or of the last recovery), with each re-initialisation step logged under 25 ms, with pitch matching the accelerometer (no sweep); the shorted bus recovers once released; no heap growth over 10 min unplugged; at-rest norm within 1 ± 0.015 g (otherwise add the scale calibration, FW §2) | – |
+| B-IMU-02 | Unplug and replug the IMU while running, at boot (board powered with the IMU unplugged, then plugged in), and with SDA shorted to ground for 1 s; also log the at-rest accelerometer norm in six orientations | `IMU_LOST` within 0.1 s and mirrors at the calibrated aim; back to `RUN` within 0.5 s of a clean replug (1.5 s if the trip came within 10 s of boot or of the last recovery), with the logged re-initialisation time under 25 ms, with pitch matching the accelerometer (no sweep); the shorted bus recovers once released; the logged free heap doesn't fall over 10 min unplugged; at-rest norm within 1 ± 0.015 g (otherwise add the scale calibration, FW §2) | – |
 
 ### Mirror and servo
 

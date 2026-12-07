@@ -41,6 +41,9 @@ hl::ImuWatch watch;
 hl::ImuSample last_sample{{0, 0, 1}, {0, 0, 0}, 25.0f};
 bool follow_road = true;
 bool was_lost = true;
+uint32_t unsteady_log_ms = 0;   // rate limits for the recovery log lines (1 s)
+uint32_t reinit_log_ms = 0;
+uint32_t reinit_max_us = 0;     // slowest re-initialisation since the last log line (B-IMU-02)
 uint32_t next_us = 0;
 uint32_t ticks = 0;
 
@@ -92,7 +95,10 @@ void loop() {
     hl::ImuRaw raw{};
     const bool read_ok = hl::imu_watch_wants_read(watch) && imu.read(raw);
     const hl::ImuWatchOut w = hl::imu_watch_step(watch, kWatchParams, read_ok, raw);
-    if (w.unsteady) Serial.println("headlight: IMU answering but not steady, holding the aim");
+    if (w.unsteady && millis() - unsteady_log_ms >= 1000) {
+        unsteady_log_ms = millis();
+        Serial.println("headlight: IMU answering but not steady, holding the aim");
+    }
     if (w.lost != was_lost) Serial.println(w.lost ? "headlight: IMU lost, holding the aim" : "headlight: IMU trusted");
     was_lost = w.lost;
     const bool lost = w.lost;
@@ -118,7 +124,19 @@ void loop() {
     float servo_l = 0.0f, servo_r = 0.0f;
     drive_mirrors(mirror, servo_l, servo_r);
     // Re-initialise after the mirrors are at the aim: on a stuck bus it can take ~20 ms.
-    if (w.reinit) hl::imu_watch_reinit_done(watch, kWatchParams, imu_reinit());
+    if (w.reinit) {
+        const uint32_t t0 = micros();
+        const bool ok = imu_reinit();
+        const uint32_t took_us = micros() - t0;
+        hl::imu_watch_reinit_done(watch, kWatchParams, ok);
+        if (took_us > reinit_max_us) reinit_max_us = took_us;
+        if (ok || millis() - reinit_log_ms >= 1000) {   // every success, failures once a second
+            reinit_log_ms = millis();
+            Serial.printf("headlight: IMU re-init %s, slowest %lu us, free heap %lu\n", ok ? "ok" : "failed",
+                          static_cast<unsigned long>(reinit_max_us), static_cast<unsigned long>(ESP.getFreeHeap()));
+            reinit_max_us = 0;
+        }
+    }
 
     if (++ticks % kReportEvery == 0) {
         const hl::TelemetryFrame f{millis(), filter.pitch_deg, road.road_imu_deg, mirror, servo_l, servo_r,
