@@ -73,10 +73,10 @@ These are the safety invariants from firmware-spec.md §1. Each one has tests in
 
 ## Fable reviews
 
-The owner set these rules on 2026-12-06. "Fable" means the current Claude Fable model (`claude-fable-5-2` on 2026-12-06), run as a subagent or a separate session with a fresh context, never by the author of the work reviewing it. If Fable can't be run, stop and ask the owner.
+The owner set these rules on 2026-12-06. "Fable" means the current Claude Fable model (`claude-fable-5-2` on 2026-12-06), run as a subagent or a separate session with a fresh context, never by the session that wrote the work. If Fable can't be run, stop and ask the owner.
 
 1. **Designs before implementation.** Fable checks every high-level design before any further implementation is built on it: a new section of `docs/design.md` or `docs/firmware-spec.md`, a change to what a section decides, or a change to the layout, power path or safety invariants. Typo and wording fixes don't need it. Implementation waits until Fable's findings are fixed or the owner has set them aside.
 2. **Every commit before merge.** Fable reviews every commit in a PR before the PR is merged. Commits pushed after the review, fixes for its findings included, are reviewed too: the review must cover the PR's final head. Report the result in the PR and fix what it finds. When asking the owner to merge, list anything not fixed and why; the owner decides.
-3. **Periodic fresh-context reviews.** Fable reviews the whole repository with a fresh context when it judges that the volume of change since the last one justifies it. Each commit review (rule 2) also says whether one is due. The report goes in `review-<date>.local.md` (git ignores it); its findings become tasks, one PR each. Update the line below when one is done, in the first PR that acts on its findings.
+3. **Periodic fresh-context reviews.** Fable reviews the whole repository with a fresh context when it judges that the volume of change since the last one justifies it. Each commit review (rule 2) also says whether one is due. The report goes in `review-<date>.local.md` (git ignores it); each of its findings is filed as a GitHub issue (closely related ones together, no personal data, since the repository is public) and fixed in a PR of its own. Update the line below when one is done, in the first PR that acts on its findings, or in a PR of its own if there are none.
 
 Last fresh-context review: started 2026-12-06 on `main` at `a6d6548`, in progress.
