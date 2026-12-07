@@ -107,6 +107,32 @@ void test_U_MIR_04_aim_is_up_positive_and_clamped_below_the_reference() {
     bad.servo_min_deg = 180.0f;
     bad.servo_max_deg = 0.0f;
     TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    // One condition at a time, each just outside its bound.
+    bad = MirrorParams{};
+    bad.aim_default_deg = -4.5f;          // below aim_min_deg
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.aim_max_deg = -0.6f;
+    bad.aim_default_deg = -0.55f;         // above aim_max_deg, still under the ceiling
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.level_offset_max_deg = -1.0f;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.level_offset_max_deg = 90.0f;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.mirror_max_deg = 0.0f;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.mirror_max_deg = 90.0f;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.linkage_ratio = 100.0f;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.servo_min_deg = -1.0f;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
 }
 
 void test_U_MIR_05_level_offset_is_bounded() {

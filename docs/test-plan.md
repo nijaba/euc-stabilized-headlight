@@ -92,7 +92,7 @@ Status is "–" until a test exists or has been run.
 | U-CAL-02 | Rocking the wheel yields the main axis of the gyro motion as the pitch axis | FW §3 C | – |
 | U-CAL-03 | With the head mounted up to 10° off in any direction, pitch is still measured correctly after calibration | FW §3 | – |
 | U-CAL-04 | Calibration values survive a save and load round trip | FW §3 | – |
-| U-CAL-05 | Trim mode (step A), from the remote or the page's trim slider, starts only while `still` (FW §13) and ends as soon as `moving`, back to the clamped calibrated aim, even while the hotspot stays up; before step B, with a 6 °/s gyro offset, it still starts on a still wheel (judged on `gyro_spread` and `acc_rms`) and still ends when the wheel moves; in it the mirror holds the trim: no pitch correction and an aim of 0, whatever the IMU reads | FW §3 A, §2, §11, §13 | – |
+| U-CAL-05 | Trim mode (step A), from the remote or the page's trim slider, starts only while `still` (FW §13) and ends as soon as `moving`, back to the clamped calibrated aim, even while the hotspot stays up; before step B, with a 6 °/s and with a 20 °/s gyro offset, it still starts on a still wheel and stays on (judged on `gyro_spread`, `acc_rms` and kicks about the gyro's 1 s mean) and still ends when the wheel moves; the servo movement of a trim step doesn't end it within `T_TRIM` (0.5 s) after the step, while a lost IMU does; `trim` writes from the remote or the page are refused outside trim mode; in it the mirror holds the trim: no pitch correction and an aim of 0, whatever the IMU reads | FW §3 A, §2, §11, §13 | – |
 
 ### Auto-off
 
@@ -233,6 +233,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 | B-MIR-03 | Full travel | ±7.5° of mirror with no binding | – |
 | B-MIR-04 | Balance: shake the assembly at EUC vibration frequencies | No visible ringing of the spot | – |
 | B-MIR-05 | v4 only: each gimbal's backlash and ringing on both axes, laser on the mirror, with and without anti-backlash springs | Spot jitter below 0.1° of beam on both axes; settles in under 50 ms | – |
+| B-MIR-06 | Trim mode on the head, wheel held still: single trim steps and a run of steps, from the remote and from the page's slider; log `gyro_spread`, `acc_rms` and the kick signals around each step | No trim step ends trim mode; the signals settle below the move thresholds within `T_TRIM` (0.5 s, FW §13) after each step, otherwise the owner revisits `T_TRIM` | – |
 | B-VIB-01 | Vibration on the wheel: log the IMU's acceleration spectrum while riding over rough road, with the head mounted | Record the main frequencies and peak g, to set B-MIR-04/05 and E-VIB-01 | – |
 
 ### Optics
