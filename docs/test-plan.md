@@ -56,6 +56,7 @@ Status is "–" until a test exists or has been run.
 | U-MIR-02 | The mirror command is clamped to ±7.5° | FW §2 | Pass (host), 2026-11-22 |
 | U-MIR-03 | Servo command = trim + mirror × linkage ratio, clamped to the mechanical limits | FW §2 | Pass (host), 2026-11-22 |
 | U-MIR-04 | The calibrated aim `aim_deg` is up positive: −1.2 puts the cutoff 1.2° below the reference; the mirror command clamps the aim to −4…0°, so with zero error the cutoff is never above the reference nor more than 4° below it; a non-finite aim uses the default −1.2 | FW §2, §3 D | Pass (host), 2026-12-07 |
+| U-MIR-05 | `level_offset` is clamped to ±2° when the mirror uses it, a non-finite value counts as 0, and it has no effect with `follow_road` on | FW §2 | Pass (host), 2026-12-07 |
 
 ### IMU conversion and loss
 
@@ -148,7 +149,7 @@ Status is "–" until a test exists or has been run.
 
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
-| U-CFG-01 | Every setting written from the page is validated and clamped to its safe range; none can break a safety invariant (e.g. the moving brightness floor); the aim `aim_deg` is clamped to −4…0° (at or below the reference) when written and when loaded, and `level_offset` to ±2° | FW §11, §1, §2 | – |
+| U-CFG-01 | Every setting written from the page is validated and clamped to its safe range; none can break a safety invariant (e.g. the moving brightness floor); the aim `aim_deg` is clamped to −4…0° (at or below the reference) when written from the page or by the remote in aim mode (which stops at the limits) and when loaded from NVS; `level_offset` is clamped to ±2° on write, on load and on its refinement while riding | FW §11, §1, §2 | – |
 | U-CFG-02 | The hotspot starts only with the page gesture's test (FW §13). It stops after 10 min idle, or once the RMS has stayed above a move threshold, or the IMU has been lost, for 3 s (10 s during a guided step B, C or D, which starts only after 1 s below the move thresholds; the count restarts when a step ends); kicks alone don't stop it. Before step B, riding signals with a 6 °/s gyro offset stop it after 3 s above the threshold (within about 4 s) | FW §11, §13 | – |
 | U-CFG-03 | A write with a request ID already applied is not applied again | FW §11 | – |
 | U-CFG-04 | Triple-click then hold 2 s starts the page only if `still` throughout (step B's own test until step B is first done; FW §13), and doesn't trigger hold-3 s on/off | FW §7, §11, §13 | – |

@@ -118,7 +118,7 @@ void loop() {
         const hl::PitchInputs in = hl::pitch_inputs(last_sample, kMount);
         hl::pitch_filter_step(filter, kFilterParams, in.gyro_rate_dps, in.acc_pitch_deg, in.acc_norm_g, dt);
         hl::road_follow_step(road, kRoadParams, filter.pitch_deg, in.acc_pitch_deg, in.acc_norm_g, dt);
-        const float err = hl::mirror_pitch_error(filter.pitch_deg, road.road_imu_deg, follow_road, 0.0f);
+        const float err = hl::mirror_pitch_error(kMirrorParams, filter.pitch_deg, road.road_imu_deg, follow_road, 0.0f);
         mirror = hl::mirror_command(kMirrorParams, err, board::kAimDeg);
     }
     float servo_l = 0.0f, servo_r = 0.0f;

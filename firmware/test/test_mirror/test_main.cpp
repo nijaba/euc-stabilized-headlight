@@ -53,11 +53,22 @@ void test_U_MIR_04_aim_is_up_positive_and_clamped_at_or_below_the_reference() {
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, -4.0f, aim_clamp(p, -4.5f));
 }
 
+void test_U_MIR_05_level_offset_is_bounded() {
+    MirrorParams p;   // level_offset within +/-2 deg
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 1.5f, mirror_pitch_error(p, 3.0f, 9.0f, false, 1.5f));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 1.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, 5.0f));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 5.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, -5.0f));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 3.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, nan));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -6.0f, mirror_pitch_error(p, 3.0f, 9.0f, true, 5.0f));   // road
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_U_MIR_01_mirror_moves_half_the_error_the_other_way);
     RUN_TEST(test_U_MIR_02_mirror_command_is_clamped_to_7_5_deg);
     RUN_TEST(test_U_MIR_03_servo_is_trim_plus_mirror_times_linkage_clamped);
     RUN_TEST(test_U_MIR_04_aim_is_up_positive_and_clamped_at_or_below_the_reference);
+    RUN_TEST(test_U_MIR_05_level_offset_is_bounded);
     return UNITY_END();
 }

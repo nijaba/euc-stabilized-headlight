@@ -15,13 +15,17 @@ struct MirrorParams {
     float aim_min_deg = -4.0f;       // AIM_MIN
     float aim_max_deg = 0.0f;
     float aim_default_deg = -1.2f;   // used when the stored aim isn't a finite number
+    float level_offset_max_deg = 2.0f;   // level_offset bound, each way (provisional)
 };
 
 // Pitch error the mirror corrects: against the road when follow_road is on (default),
 // otherwise against gravity level plus level_offset.
-float mirror_pitch_error(float pitch_deg, float road_deg, bool follow_road, float level_offset_deg);
+// level_offset is clamped to +/-level_offset_max_deg; a non-finite value gives 0.
+float mirror_pitch_error(const MirrorParams& p, float pitch_deg, float road_deg, bool follow_road,
+                         float level_offset_deg);
 
-// Calibrated aim clamped to aim_min_deg..aim_max_deg; a non-finite value gives aim_default_deg.
+// Calibrated aim clamped to aim_min_deg..aim_max_deg; a non-finite value gives aim_default_deg
+// (itself clamped to the same range).
 float aim_clamp(const MirrorParams& p, float aim_deg);
 
 // Mirror angle from nominal: -err/2 + aim/2 with the aim clamped (aim_clamp), then clamped
