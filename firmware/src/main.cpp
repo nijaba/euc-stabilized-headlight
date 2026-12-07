@@ -2,8 +2,9 @@
 //
 // Each 5 ms: read the IMU, run the pitch filter and the hill follower, and drive both mirrors'
 // pitch servos. The yaw servos hold their trim: turn steering waits for the owner's decision
-// (build plan phase 5). If the IMU stops answering, both mirrors hold the calibrated aim
-// (safety invariant 3). LEDs, auto-off, derating and the remote come in later phases.
+// (build plan phase 5). If the IMU is lost, both mirrors hold the calibrated aim (safety
+// invariant 3) while the IMU is re-initialised; boot goes through the same recovery
+// (firmware-spec §2, IMU lost). LEDs, auto-off, derating and the remote come in later phases.
 //
 // All the logic is in lib/headlight_core and tested on the host; this file only wires the
 // hardware to it and keeps time.
@@ -39,8 +40,22 @@ hl::RoadFollow road;
 hl::ImuWatch watch;
 hl::ImuSample last_sample{{0, 0, 1}, {0, 0, 0}, 25.0f};
 bool follow_road = true;
+bool was_lost = true;
+uint32_t unsteady_log_ms = 0;   // rate limits for the recovery log lines (1 s)
+uint32_t reinit_log_ms = 0;
+uint32_t reinit_max_us = 0;     // slowest re-initialisation since the last log line (B-IMU-02)
 uint32_t next_us = 0;
 uint32_t ticks = 0;
+
+// Re-initialise the IMU (firmware-spec §2, IMU lost): free the bus, restart Wire with a short
+// timeout, then reset and configure the IMU and read the configuration back.
+bool imu_reinit() {
+    Wire.end();
+    i2c_bus_clear(board::kSda, board::kScl);
+    Wire.begin(board::kSda, board::kScl, board::kI2cHz);
+    Wire.setTimeOut(board::kI2cTimeoutMs);
+    return imu.begin(Wire, board::kImuAddr);
+}
 
 void drive_mirrors(float mirror_deg, float& servo_l, float& servo_r) {
     servo_l = hl::servo_command(kMirrorParams, board::kTrimDeg, board::kLeftPitchDir * mirror_deg);
@@ -53,7 +68,6 @@ void drive_mirrors(float mirror_deg, float& servo_l, float& servo_r) {
 
 void setup() {
     Serial.begin(115200);
-    Wire.begin(board::kSda, board::kScl, board::kI2cHz);
 
     const bool servos_ok = servo_lp.begin(board::kServoLeftPitch, kServoParams) &&
                            servo_ly.begin(board::kServoLeftYaw, kServoParams) &&
@@ -62,18 +76,13 @@ void setup() {
     servo_ly.write_deg(board::kTrimDeg);
     servo_ry.write_deg(board::kTrimDeg);
 
-    const bool imu_ok = imu.begin(Wire, board::kImuAddr);
+    // The watch starts lost; this is its first re-initialisation. If it fails, the loop retries
+    // every 100 ms. The filter is seeded on recovery, from a steady run of settled reads.
+    const bool imu_ok = imu_reinit();
+    hl::imu_watch_reinit_done(watch, kWatchParams, imu_ok);
     Serial.printf("headlight: Arduino-ESP32 %d.%d.%d, servos %s, IMU %s\n", ESP_ARDUINO_VERSION_MAJOR,
                   ESP_ARDUINO_VERSION_MINOR, ESP_ARDUINO_VERSION_PATCH, servos_ok ? "ok" : "FAILED",
-                  imu_ok ? "ok" : "NOT FOUND");
-
-    // Start the filter at the accelerometer's pitch rather than at 0, so it doesn't sweep.
-    hl::ImuRaw raw;
-    if (imu_ok && imu.read(raw)) {
-        last_sample = hl::imu_convert(raw);
-        filter.pitch_deg = hl::pitch_inputs(last_sample, kMount).acc_pitch_deg;
-        road.road_imu_deg = filter.pitch_deg;
-    }
+                  imu_ok ? "ok" : "NOT FOUND, retrying");
     next_us = micros();
 }
 
@@ -83,15 +92,29 @@ void loop() {
     next_us += kLoopUs;
     const float dt = 1.0f / board::kLoopHz;
 
-    hl::ImuRaw raw;
-    const bool read_ok = imu.read(raw);
-    const bool lost = hl::imu_watch_step(watch, kWatchParams, read_ok);
+    hl::ImuRaw raw{};
+    const bool read_ok = hl::imu_watch_wants_read(watch) && imu.read(raw);
+    const hl::ImuWatchOut w = hl::imu_watch_step(watch, kWatchParams, read_ok, raw);
+    if (w.unsteady && millis() - unsteady_log_ms >= 1000) {
+        unsteady_log_ms = millis();
+        Serial.println("headlight: IMU answering but not steady, holding the aim");
+    }
+    if (w.lost != was_lost) Serial.println(w.lost ? "headlight: IMU lost, holding the aim" : "headlight: IMU trusted");
+    was_lost = w.lost;
+    const bool lost = w.lost;
+
+    if (w.reseed) {   // start from the recovery run's mean, not from before the loss
+        last_sample.acc_g = w.reseed_acc_g;
+        filter.pitch_deg = hl::pitch_inputs(last_sample, kMount).acc_pitch_deg;
+        road.road_imu_deg = filter.pitch_deg;
+        road.hold_s = 0.0f;   // a hold-off from before the loss doesn't apply to the new estimate
+    }
 
     float mirror = 0.0f;
     if (lost) {
         mirror = hl::mirror_command(kMirrorParams, 0.0f, board::kAimDownDeg);   // fixed at the aim
     } else {
-        if (read_ok) last_sample = hl::imu_convert(raw);   // a glitch reuses the last sample
+        if (w.use_sample) last_sample = hl::imu_convert(raw);   // a glitch reuses the last sample
         const hl::PitchInputs in = hl::pitch_inputs(last_sample, kMount);
         hl::pitch_filter_step(filter, kFilterParams, in.gyro_rate_dps, in.acc_pitch_deg, in.acc_norm_g, dt);
         hl::road_follow_step(road, kRoadParams, filter.pitch_deg, in.acc_pitch_deg, in.acc_norm_g, dt);
@@ -100,6 +123,20 @@ void loop() {
     }
     float servo_l = 0.0f, servo_r = 0.0f;
     drive_mirrors(mirror, servo_l, servo_r);
+    // Re-initialise after the mirrors are at the aim: on a stuck bus it can take ~20 ms.
+    if (w.reinit) {
+        const uint32_t t0 = micros();
+        const bool ok = imu_reinit();
+        const uint32_t took_us = micros() - t0;
+        hl::imu_watch_reinit_done(watch, kWatchParams, ok);
+        if (took_us > reinit_max_us) reinit_max_us = took_us;
+        if (ok || millis() - reinit_log_ms >= 1000) {   // every success, failures once a second
+            reinit_log_ms = millis();
+            Serial.printf("headlight: IMU re-init %s, slowest %lu us, free heap %lu\n", ok ? "ok" : "failed",
+                          static_cast<unsigned long>(reinit_max_us), static_cast<unsigned long>(ESP.getFreeHeap()));
+            reinit_max_us = 0;
+        }
+    }
 
     if (++ticks % kReportEvery == 0) {
         const hl::TelemetryFrame f{millis(), filter.pitch_deg, road.road_imu_deg, mirror, servo_l, servo_r,

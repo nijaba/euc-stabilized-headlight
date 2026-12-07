@@ -63,7 +63,10 @@ Status is "–" until a test exists or has been run.
 | U-IMU-01 | Raw LSM6DSO32 counts convert at the configured full scales (±32 g, ±500 dps, temperature 256 LSB/°C from 25 °C) | design §7 | Pass (host), 2026-11-22 |
 | U-IMU-02 | The accelerometer pitch is the same head pitch whichever way the IMU is mounted (mount given as forward and up axes) | FW §2, §3 | Pass (host), 2026-11-22 |
 | U-IMU-03 | The pitch rate is the gyro rate about the head's right axis, positive nose up, for any mounting | FW §2 | Pass (host), 2026-11-22 |
-| U-IMU-04 | 5 failed IMU reads in a row trip the IMU-lost fallback; 20 good reads in a row recover; a glitch shorter than that is ridden through | FW §1.3 | Pass (host), 2026-11-22 |
+| U-IMU-04 | From a trusted IMU, 5 failed reads in a row trip the IMU-lost fallback and ask for a re-initialisation at once; a shorter run is ridden through, reusing the last sample; after the trip, acknowledged reads alone never bring it back | FW §2, §1.3 | Pass (host), 2026-12-06 |
+| U-IMU-05 | A read also fails when the sample is implausible: the 10th or later identical raw sample in a row (the first 9 are used), or an accelerometer norm above 16 g; free fall near 0 g is plausible; bus errors between repeated samples don't restart the repeat count | FW §2 | Pass (host), 2026-12-06 |
+| U-IMU-06 | Boot starts lost; a failed re-initialisation is retried every 100 ms with no reads in between; a successful one is followed by 100 ms without reads, then 20 good reads recover and re-seed from their mean accelerometer (a run spread over 5° to 15° of tilt gives 10°); a failure during the run unconfigures it; a re-initialised IMU that repeats one sample is never trusted | FW §2 | Pass (host), 2026-12-06 |
+| U-IMU-07 | A recovery run counts only if steady (mean norm within 1 ± 0.06 g, mean gyro under 5 °/s): braking, free fall and turning keep the fallback and are reported as unsteady; a unit reading 1.04 g at rest still recovers; a trip within 10 s of the last recovery (checked at 2 s and just under 10 s) needs 200 good reads, one after it 20 | FW §2 | Pass (host), 2026-12-06 |
 
 ### Servo output
 
@@ -211,6 +214,12 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 
 ## Bench tests (`B-`)
 
+### IMU
+
+| ID | What it checks | Pass if | Status |
+|---|---|---|---|
+| B-IMU-02 | Unplug and replug the IMU while running, at boot (board powered with the IMU unplugged, then plugged in), and with SDA shorted to ground for 1 s; also log the at-rest accelerometer norm in six orientations | `IMU_LOST` within 0.1 s and mirrors at the calibrated aim; back to `RUN` within 0.5 s of a clean replug (1.5 s if the trip came within 10 s of boot or of the last recovery), with the logged re-initialisation time under 25 ms, with pitch matching the accelerometer (no sweep); the shorted bus recovers once released; the logged free heap doesn't fall over 10 min unplugged; at-rest norm within 1 ± 0.015 g (otherwise add the scale calibration, FW §2) | – |
+
 ### Mirror and servo
 
 | ID | What it checks | Pass if | Status |
@@ -294,6 +303,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 | R-AIM-01 | Beam position under hard braking and acceleration (camera on the wheel, logs) | Hotspot stays on the road; never rises into oncoming traffic | – |
 | R-AIM-02 | Long hills, up and down | Beam follows the road within 1 s of a grade change | – |
 | R-ROAD-01 | Riding over a crest (IMU only) | Cutoff above the road for no more than 1.5 s after the top | – |
+| R-IMU-01 | After an IMU fault mid-ride (B-IMU-02 passed first), ride straight at a steady speed | Back to `RUN` within 3 s of ordinary straight riding | – |
 | R-ROAD-02 | `K_TILT` learned on flat ground; then hard acceleration and a hard stop | Learned value within 20% of a hand measurement; cutoff stays between 30 and 50 m throughout | – |
 | R-OFF-01 | Trolley mode and picking the wheel up | Beam goes off and comes back on | – |
 | R-OFF-02 | Parking for 2 and 10 min | Dims, then sleeps; wakes when moved | – |
