@@ -148,7 +148,7 @@ select { font: 13px var(--f-body); background: var(--bg); color: var(--fg); bord
     <section>
       <h3>What the model does</h3>
       <ul>
-        <li>Pitch follows firmware-spec §2: the mirror moves by <code>−err/2 + aim/2</code>, clamped to ±7.5°, where <code>aim</code> is the calibrated aim <code>aim_deg</code> (up positive, −1.2 here) clamped to −4…0°.</li>
+        <li>Pitch follows firmware-spec §2: the mirror moves by <code>−err/2 + aim/2</code>, clamped to ±7.5°, where <code>aim</code> is the calibrated aim <code>aim_deg</code> (up positive, −1.2 here) clamped to −4…−0.5°.</li>
         <li>With the lidar fitted, the road estimate blends 70% toward the slope it measures over the next 12 m, and ignores anything steeper than +12% (§8).</li>
         <li><b>Hill follower</b> (firmware-spec §2, adopted 2026-11-21) removes the pitch the measured acceleration explains, then follows the road with a 0.3 s time constant, so a grade change settles in under 1 s. It freezes for 0.3 s after anything harder than 1 m/s².</li>
         <li>The wheel pitches up to ±10° when accelerating or braking (the balance angle for 1.7 m/s²). The servo moves the mirror at about 150°/s.</li>

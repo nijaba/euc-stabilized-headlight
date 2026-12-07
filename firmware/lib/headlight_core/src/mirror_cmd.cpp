@@ -15,7 +15,9 @@ float mirror_pitch_error(const MirrorParams& p, float pitch_deg, float road_deg,
 
 float aim_clamp(const MirrorParams& p, float aim_deg) {
     const float aim = std::isfinite(aim_deg) ? aim_deg : p.aim_default_deg;
-    return std::clamp(aim, p.aim_min_deg, std::max(p.aim_min_deg, p.aim_max_deg));
+    const float hi = std::min(p.aim_max_deg, kAimCeilingDeg);
+    const float lo = std::min(p.aim_min_deg, hi);
+    return std::clamp(aim, lo, hi);
 }
 
 float mirror_command(const MirrorParams& p, float err_deg, float aim_deg) {
