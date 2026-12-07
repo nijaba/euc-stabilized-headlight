@@ -55,7 +55,7 @@ Status is "–" until a test exists or has been run.
 | U-MIR-01 | The mirror moves by half the pitch error, in the opposite direction | FW §2, design §2 | Pass (host), 2026-12-07 |
 | U-MIR-02 | The mirror command is clamped to ±7.5° | FW §2 | Pass (host), 2026-12-07 |
 | U-MIR-03 | Servo command = trim + mirror × linkage ratio, clamped to the mechanical limits | FW §2 | Pass (host), 2026-11-22 |
-| U-MIR-04 | The calibrated aim `aim_deg` is up positive: −1.2 puts the cutoff 1.2° below the reference; the mirror command clamps the aim to −4…−0.5°, so with zero error the cutoff is always at least 0.5° and at most 4° below the reference, even with a non-finite or out-of-order bound; a non-finite aim uses the default −1.2 | FW §2, §3 D | Pass (host), 2026-12-07 |
+| U-MIR-04 | The calibrated aim `aim_deg` is up positive: −1.2 puts the cutoff 1.2° below the reference; the mirror command clamps the aim to −4…−0.5°, so with zero error and the default parameters the cutoff is at least 0.5° and at most 4° below the reference; with a non-finite or out-of-order bound it is still never less than 0.5° below; a non-finite aim uses the default −1.2; the build-time parameter check rejects non-finite or out-of-order mirror, aim, offset, linkage and servo parameters | FW §2, §3 D | Pass (host), 2026-12-07 |
 | U-MIR-05 | `level_offset` is clamped to ±2° when the mirror uses it, a non-finite value counts as 0, and it has no effect with `follow_road` on | FW §2 | Pass (host), 2026-12-07 |
 
 ### IMU conversion and loss
@@ -92,7 +92,7 @@ Status is "–" until a test exists or has been run.
 | U-CAL-02 | Rocking the wheel yields the main axis of the gyro motion as the pitch axis | FW §3 C | – |
 | U-CAL-03 | With the head mounted up to 10° off in any direction, pitch is still measured correctly after calibration | FW §3 | – |
 | U-CAL-04 | Calibration values survive a save and load round trip | FW §3 | – |
-| U-CAL-05 | Trim mode (step A) starts only while `still` (FW §13) and ends as soon as `moving`, back to the clamped calibrated aim; in it the mirror holds the trim: no pitch correction and an aim of 0, whatever the IMU reads | FW §3 A, §2, §13 | – |
+| U-CAL-05 | Trim mode (step A), from the remote or the page's trim slider, starts only while `still` (FW §13) and ends as soon as `moving`, back to the clamped calibrated aim, even while the hotspot stays up; before step B, with a 6 °/s gyro offset, it still starts on a still wheel (judged on `gyro_spread` and `acc_rms`) and still ends when the wheel moves; in it the mirror holds the trim: no pitch correction and an aim of 0, whatever the IMU reads | FW §3 A, §2, §11, §13 | – |
 
 ### Auto-off
 
@@ -245,7 +245,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 | B-OPT-04 | Peak intensity and beam angles of each channel (lux grid on a wall at 10 m, both modes) | Spot and low beam within 30% of the design §3 beam estimate; record the real beam angles | – |
 | B-OPT-05 | FILIPPA flange height above the XP-L HI board, set with printed spacers in 0.1 mm steps | Height recorded where the cutoff is sharpest on a wall at 10 m | – |
 | B-OPT-06 | Cutoff orientation with the orienting rib toward the front of the housing (LEDs facing up), through the mirror | Cutoff is at the top of the beam and horizontal within ±0.5° | – |
-| B-OPT-07 | Glare above the cutoff, lux on a wall at 10 m, aimed per calibration step D | ≤ 2 lux above 3.4° over the brightest point; ≥ 10 lux at the brightest point | – |
+| B-OPT-07 | Glare above the cutoff, lux on a wall at 10 m, aimed per calibration step D | ≤ 2 lux above 3.4° over the brightest point; ≥ 10 lux at the brightest point; the aim step D stores lies inside −4…−0.5° and not at a limit (otherwise the owner revisits `AIM_MIN` or step A is redone) | – |
 | B-OPT-08 | v4: low beam swung across its yaw travel: cutoff roll against the swing angle (design §5, cutoff roll in turns). v3 until 2026-11-22: toed-out low beam (4° wedges), width and cutoff tilt | Roll within 1° of the swing angle at 0, 12.5 and 25° | – |
 | B-OPT-09 | Convex low-beam mirror (R ≈ 315 mm, reflective aluminium sheet on a printed former) against the 4° toe-out wedges, same lux grid as B-OPT-04 | Record width, peak and cutoff bow; adopt if as wide and as sharp | – |
 | B-OPT-10 | Thermoformed wraparound window: beam through the flat front, the corner and the side; lux grid for haze and distortion | No visible ghost or glare band; peak within 5% of a flat window | – |

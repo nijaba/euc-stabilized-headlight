@@ -85,6 +85,28 @@ void test_U_MIR_04_aim_is_up_positive_and_clamped_below_the_reference() {
     bad = MirrorParams{};
     bad.level_offset_max_deg = nan;
     TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.aim_min_deg = -inf;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.mirror_max_deg = nan;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.linkage_ratio = nan;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.linkage_ratio = -4.0f;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.servo_min_deg = nan;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.servo_max_deg = inf;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
+    bad = MirrorParams{};
+    bad.servo_min_deg = 180.0f;
+    bad.servo_max_deg = 0.0f;
+    TEST_ASSERT_FALSE(mirror_params_valid(bad));
 }
 
 void test_U_MIR_05_level_offset_is_bounded() {
