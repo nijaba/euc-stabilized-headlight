@@ -34,7 +34,8 @@ if (hold == 0) road_imu += (raw - road_imu) * dt / TAU_ROAD;   // TAU_ROAD = 0.3
 road      = lidar_ok ? blend(road_imu, lidar_grade) : road_imu;
 
 float err    = pitch - (follow_road ? road : level_offset);
-float mirror = clamp(-err / 2 + aim_down / 2, -7.5f, 7.5f);   // mirror doubles the angle
+float aim    = clamp(aim_deg, AIM_MIN, 0.0f);                 // up positive; never above the reference
+float mirror = clamp(-err / 2 + aim / 2, -7.5f, 7.5f);        // mirror doubles the angle
 servo_write_deg(trim + mirror * LINKAGE_RATIO);                // ≈ 4:1
 ```
 
@@ -51,7 +52,11 @@ servo_write_deg(trim + mirror * LINKAGE_RATIO);                // ≈ 4:1
   - **Boot is a recovery:** the firmware starts with the IMU counted as lost and unconfigured, so a missing IMU at power-on is retried every 100 ms, the first reads wait out the settle time, and the filter starts from the same re-seed instead of a single sample read before data was ready. Telemetry reports `IMU_LOST` until then (at least 200 ms after boot), which is accurate: the IMU isn't trusted yet.
   - **Bus timeout:** the I²C timeout is 2 ms, not the Arduino default of 50 ms (a 14-byte read at 400 kHz takes about 0.4 ms). A step with a read on a stuck bus takes at most about 2 ms more. A re-initialisation step on a stuck bus takes up to about 20 ms; it happens at most every 100 ms, only while in the fallback, and the loop doesn't try to catch up afterwards.
   - Brightness is reduced on the trip and restored on recovery through the rate limiter (invariant 4), with the LED control (phase 3). The limiter must work on elapsed time, not a fixed 5 ms step, since a re-initialisation step can take up to 20 ms. Tests: U-IMU-04 to 07, B-IMU-02, R-IMU-01.
-- **Road reference:** `follow_road` (on by default) aims the beam at the road. When off, the beam holds pure gravity level.
+- **Calibrated aim, `aim_deg` (2026-12-07):** the low-beam cutoff's elevation above the reference the mirror holds, in degrees, **up positive**, like pitch: −1.2 puts the cutoff 1.2° below it. The reference is the road with `follow_road` on, level plus `level_offset` with it off, and the trimmed zero (step A, §3) while the IMU is lost, where the mirror runs with no pitch error. It is the value calibration step D stores (§3), the page's aim slider writes (§11) and the IMU-lost fallback holds (invariant 3).
+  - **Range:** `AIM_MIN`…0°, with `AIM_MIN` = −4° (a cutoff from 0.8 m meets the road about 11 m ahead; at −4° the aim uses 2° of the mirror's ±7.5°, leaving ±11° of pitch correction on the worse side). The upper bound of 0° guards the sign: with step A trimming the cutoff itself to lamp height, the calibrated aim can never put the cutoff above the reference.
+  - **Where it is clamped:** in the mirror command, every time it is used, whatever set it (NVS, the page, the remote or the bench default); a non-finite value uses the default, −1.2. It is also clamped when loaded from NVS and when written by the page or the remote (U-CFG-01), so telemetry and the page show the value in use, and aim mode stops at the limits instead of counting clicks past them.
+  - **Not covered by this clamp:** `level_offset` (with `follow_road` off) and the road estimate move the reference itself. `level_offset` has its own bound, ±2° (provisional), on write and on its refinement (§3). Tests: U-MIR-04, U-CFG-01.
+- **Road reference:** `follow_road` (on by default) aims the beam at the road. When off, the beam holds gravity level plus `level_offset`.
 - **Response time (owner requirement, 2026-11-21).** The wheel pitches up to **±10°** when accelerating or braking, and the beam must adapt in **under 1 s**.
   - **Pitch from accelerating or braking:** the mirror cancels it directly. A 10° change needs 5° of mirror, and the servo moves that in under 50 ms (design §2, B-MIR-01), so the beam is corrected within about 0.1 s.
   - **A change of road grade:** the hill follower settles to 95% in 0.9 s (τ = 0.3 s). The earlier follower, with τ = 4 s, took about 12 s.
@@ -84,13 +89,13 @@ servo_write_deg(trim + mirror * LINKAGE_RATIO);                // ≈ 4:1
 
 | Step | When | Procedure | Stored |
 |---|---|---|---|
-| A. Mirror trim | Once, at home | Aim at a wall; remote clicks move the hotspot to lamp height | `trim` (servo µs) |
+| A. Mirror trim | Once, at home | Aim at a wall, level, with `aim_deg` at 0; remote clicks move the low beam's cutoff line to lamp height | `trim` (servo µs) |
 | B. Level | After mounting | Hold the wheel upright with the **pedals level** (phone level app), hold the button 3 s, keep still 2 s (its own stillness test, §13) | gravity vector in IMU axes; lidar height `h` (if fitted) |
 | C. Pitch axis | Right after B | LED blinks: rock the wheel forward and back 3 times by the handle | pitch axis = main axis of the gyro motion |
-| D. Aim | At a wall 10 m away, or on the first night ride | Aim mode: remote moves the low-beam cutoff line to about 20 cm below the lamp's height on the wall (about 1.2° down, so it meets the road about 38 m ahead with the head at 0.8 m) | `aim_down` |
+| D. Aim | At a wall 10 m away, or on the first night ride | Aim mode: remote moves the low-beam cutoff line to about 20 cm below the lamp's height on the wall (about 1.2° down, so it meets the road about 38 m ahead with the head at 0.8 m) | `aim_deg`, up positive: about −1.2 (§2), clamped to −4…0°. If the cutoff can't be reached within that range, redo step A |
 
 - After calibration, pitch is measured as rotation about the learned axis, relative to the learned gravity vector. The head only needs to face forward within about 10°.
-- **Optional:** slowly refine `level_offset` from the average steady pitch while cruising on flat road.
+- **Optional:** slowly refine `level_offset` from the average steady pitch while cruising on flat road, within ±2° (§2).
 
 ## 4. Auto-off state machine
 
@@ -215,7 +220,7 @@ Options considered:
   - ride-log download as CSV
   - over-the-air updates possibly later
 - **Fallback:** if the phone or the page fails, every step in §3 still works with the button and the remote, exactly as before.
-- **Safety:** the firmware validates every setting and clamps it to safe ranges. No setting can break a safety invariant (§1); for example, the minimum brightness while moving has a floor (`B_MOVE_MIN`, §13).
+- **Safety:** the firmware validates every setting and clamps it to safe ranges. No setting can break a safety invariant (§1); for example, the minimum brightness while moving has a floor (`B_MOVE_MIN`, §13), and the aim (`aim_deg`, §2) stays at or below the reference.
 - **Security, from the project rules:**
   - a strict Content Security Policy, with no external scripts or fonts
   - every displayed value escaped

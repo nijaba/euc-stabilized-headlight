@@ -112,14 +112,14 @@ void loop() {
 
     float mirror = 0.0f;
     if (lost) {
-        mirror = hl::mirror_command(kMirrorParams, 0.0f, board::kAimDownDeg);   // fixed at the aim
+        mirror = hl::mirror_command(kMirrorParams, 0.0f, board::kAimDeg);   // fixed at the aim
     } else {
         if (w.use_sample) last_sample = hl::imu_convert(raw);   // a glitch reuses the last sample
         const hl::PitchInputs in = hl::pitch_inputs(last_sample, kMount);
         hl::pitch_filter_step(filter, kFilterParams, in.gyro_rate_dps, in.acc_pitch_deg, in.acc_norm_g, dt);
         hl::road_follow_step(road, kRoadParams, filter.pitch_deg, in.acc_pitch_deg, in.acc_norm_g, dt);
         const float err = hl::mirror_pitch_error(filter.pitch_deg, road.road_imu_deg, follow_road, 0.0f);
-        mirror = hl::mirror_command(kMirrorParams, err, board::kAimDownDeg);
+        mirror = hl::mirror_command(kMirrorParams, err, board::kAimDeg);
     }
     float servo_l = 0.0f, servo_r = 0.0f;
     drive_mirrors(mirror, servo_l, servo_r);
