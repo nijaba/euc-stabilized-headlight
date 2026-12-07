@@ -103,14 +103,14 @@ Status is "–" until a test exists or has been run.
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
 | U-MOV-01 | `moving` is true for the first 5 s after boot, wake and the IMU's return, and throughout while the IMU is lost or the speed unknown, with quiet inputs (small noise, not bit-identical) | FW §13 | – |
-| U-MOV-02 | Quiet inputs from a stop give the speed reset after 0.5 s of quiet and `still` 2 s later, not before; any break in the quiet, or one kick, restarts the count; with the head-button latch set, kicks don't | FW §12, §13 | – |
+| U-MOV-02 | Quiet inputs from a stop, with the speed estimate unknown or reading 2–10 km/h, give the speed reset after 0.5 s of quiet and `still` 2 s later, not before; any break in the quiet, or one kick, restarts the count; with the head-button latch set, kicks don't, but a latch held over 3.5 s ends and kicks count again | FW §12, §13 | – |
 | U-MOV-03 | From `still`, one sample above 15 °/s or 0.15 g, or the RMS above 4 °/s or 0.04 g, gives `moving` within one loop step | FW §13 | – |
 | U-MOV-04 | Inputs held between the quiet and move thresholds don't make the state chatter (hysteresis); after 60 s there `speed_ok` lapses and the state is `moving` | FW §13 | – |
 | U-MOV-05 | A wheel parked at any tilt up to 30° reads quiet (gravity removed) | FW §13 | – |
 | U-MOV-06 | The RMS filters give the same result at 100, 200 and 400 Hz | FW §13 | – |
 | U-MOV-07 | 20 bit-identical fresh samples set `imu_frozen` and give `moving`; reused samples don't count toward the 20; neither reused nor frozen samples change the RMS, reset the speed or count as quiet; 20 differing samples clear it | FW §13 | – |
 | U-MOV-08 | With the speed estimate reading 40 km/h, trusted or not, the reset needs 3 s of quiet; at 5 km/h it needs 0.5 s; a parked wheel still reaches `still` (§12 and §13 run together) | FW §12, §13 | – |
-| U-MOV-09 | With a 3 °/s gyro offset: no `still` before step B, but the page gesture is accepted through step B's own test; step B learns the bias; `still` is reached afterwards; the parked bias update stays within ±5 °/s of step B's value | FW §3, §13 | – |
+| U-MOV-09 | With a 3 °/s gyro offset: no `still` before step B, but the page gesture is accepted through step B's own test over the hold's last 1.5 s (clicks before it ignored); step B learns the bias; `still` is reached afterwards; the parked bias update stays within ±5 °/s of step B's value | FW §3, §13 | – |
 | U-MOV-10 | Recorded or synthetic riding signals (straight at 10–40 km/h with the speed unknown, a steady turn) stay `moving` | FW §13 | – |
 
 ### Thermal derating
@@ -144,7 +144,7 @@ Status is "–" until a test exists or has been run.
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
 | U-CFG-01 | Every setting written from the page is validated and clamped to its safe range; none can break a safety invariant (e.g. the moving brightness floor) | FW §11, §1 | – |
-| U-CFG-02 | The hotspot starts only with the page gesture's test (FW §13); it stops once the RMS has stayed above a move threshold for 3 s (10 s during a guided step B, C or D), not on kicks alone, or after 10 min idle | FW §11, §13 | – |
+| U-CFG-02 | The hotspot starts only with the page gesture's test (FW §13); it stops once the RMS has stayed above a move threshold, or the IMU has been lost or frozen, for 3 s (10 s during a guided step B, C or D), not on kicks alone, or after 10 min idle | FW §11, §13 | – |
 | U-CFG-03 | A write with a request ID already applied is not applied again | FW §11 | – |
 | U-CFG-04 | Triple-click then hold 2 s starts the page only if `still` throughout (step B's own test until step B is first done; FW §13), and doesn't trigger hold-3 s on/off | FW §7, §11, §13 | – |
 
@@ -176,7 +176,7 @@ These run long randomised input sequences against the whole control and state lo
 
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
-| U-SAFE-01 | While `moving` (FW §13), including with the IMU lost or frozen or the speed unknown, no remote input, head-button input, temperature or input voltage lowers brightness below `B_MOVE_MIN`; if it was below at the start of `moving`, it never decreases. Only trolley mode and crash-off may switch off (trolley if the owner confirms the exception) | FW §1.1, §13 | – |
+| U-SAFE-01 | While `moving` (FW §13), including with the IMU lost or frozen or the speed unknown, no remote input, head-button input, temperature or input voltage lowers brightness below `B_MOVE_MIN`; if it was below at the start of `moving`, it never decreases. Only trolley mode may switch off (if the owner confirms the exception); a crash-off, which needs `still`, may stay off | FW §1.1, §13 | – |
 | U-SAFE-02 | No lidar input raises the beam above where the IMU alone would put it | FW §1.2 | – |
 | U-SAFE-03 | Losing the lidar falls back to IMU only; losing the IMU fixes the mirror at the calibrated aim with reduced brightness; losing the remote keeps the mode | FW §1.3 | – |
 | U-SAFE-04 | No brightness change, from any cause, steps faster than the rate limit | FW §1.4 | – |
@@ -267,7 +267,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 | B-THM-02 | NTC reading against a thermocouple | Within 3 °C | – |
 | B-THM-03 | v4: lidar temperature inside the head (in the nose, near the LED boards and ahead of the heatsinks since 2026-11-21), parked in sun at full power then riding, with a thermocouple on the TFS20-L | Stays below 60 °C (TFS20-L rating) | – |
 | B-SLP-01 | Sleep current and wake on motion | Wakes on a nudge and on a gentle ride-off, with the IMU switched to ±4 g for the wake interrupt (FW §13); sleep current recorded | – |
-| B-MOV-01 | Parked head with the servos active, the `moving` state logged; head-button presses and triple-clicks | Reaches and holds `still`; logs whether button presses exceed the kick thresholds; the hotspot stays up through guided steps B to D with the wheel held by hand, and the page gesture works before step B (FW §13) | – |
+| B-MOV-01 | Parked head with the servos active, the `moving` state logged; head-button presses and triple-clicks | Reaches and holds `still`; logs whether button presses exceed the kick thresholds; the hotspot stays up through guided steps B to D with the wheel held by hand, and stops within 3 s of the IMU being unplugged, and the page gesture works before step B (FW §13) | – |
 | B-REM-01 | DIY nRF52840 remote | Press-to-action latency ≤ 100 ms; battery life estimate recorded | – |
 | B-REM-02 | Cheap BLE shutter remote | First-press-after-sleep behaviour recorded | – |
 | B-CFG-01 | Calibration page on an iPhone and an Android phone | Joins the hotspot, shows live pitch, runs steps A–D and saves; every step also works with button and remote only | – |
