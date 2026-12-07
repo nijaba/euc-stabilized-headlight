@@ -73,6 +73,7 @@ Dropped with layout v4 (2026-11-21), kept in the test plan for v3: toe-out wedge
 ## Phase 5: Firmware features
 
 - [ ] Calibration A–D, saved in NVS (U-CAL)
+- [ ] `moving` predicate (firmware-spec §13), after the owner confirms its thresholds and open choices; auto-off, the remote holds, derating's floor and the calibration page all use it (U-MOV)
 - [ ] Auto-off state machine and sleep (U-OFF, B-SLP-01)
 - [ ] Thermal derating and boost limits (U-THM)
 - [ ] Input-voltage handling (U-VIN)
@@ -93,7 +94,7 @@ Dropped with layout v4 (2026-11-21), kept in the test plan for v3: toe-out wedge
 ## Phase 7: Integration and ride tests
 
 - [ ] Full assembly, calibration on the wheel
-- [ ] Ride tests: aim, hills, auto-off, temperature, runtime, turns (R-AIM, R-OFF, R-THM, R-RUN, R-CRN)
+- [ ] Ride tests: aim, hills, auto-off, temperature, runtime, turns (R-AIM, R-OFF, R-MOV, R-THM, R-RUN, R-CRN)
 - [ ] Filter tuning from logged rides
 - [ ] User guide: mounting, calibration, remote
 

@@ -93,10 +93,25 @@ Status is "–" until a test exists or has been run.
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
 | U-OFF-01 | Pitch more than 35° from level for over 0.3 s turns the beam off and parks the mirror; level for 1 s turns it back on | FW §4 | – |
-| U-OFF-02 | An impact over 4 g or roll over 60°, then stillness, turns the beam off until a button press | FW §4 | – |
-| U-OFF-03 | Still for 2 min dims to 20%; still for 10 min goes to sleep | FW §4 | – |
+| U-OFF-02 | An impact over 4 g or roll over 60°, then `still` (FW §13), turns the beam off until a button press | FW §4 | – |
+| U-OFF-03 | `still` (FW §13) for 2 min dims to 20%; for 10 min goes to sleep; any return to `moving` restarts the count | FW §4, §13 | – |
 | U-OFF-04 | A motion interrupt restores the last mode | FW §4 | – |
 | U-OFF-05 | Inputs held at each threshold don't make the state chatter (hysteresis) | FW §4 | – |
+
+### Moving or still
+
+| ID | What it checks | Spec | Status |
+|---|---|---|---|
+| U-MOV-01 | `moving` is true for at least 5 s after boot and after wake, and while the IMU is lost or the speed unknown, even with perfectly quiet inputs | FW §13 | – |
+| U-MOV-02 | Quiet inputs from a stop give the speed reset after 0.5 s and `still` 2 s later, not before; any break in the quiet, or one kick, restarts the count | FW §12, §13 | – |
+| U-MOV-03 | From `still`, one sample above 15 °/s or 0.15 g, or the RMS above 4 °/s or 0.04 g, gives `moving` within one loop step | FW §13 | – |
+| U-MOV-04 | Inputs held between the quiet and move thresholds don't make the state chatter (hysteresis); after 60 s there `speed_ok` lapses and the state is `moving` | FW §13 | – |
+| U-MOV-05 | A wheel parked at any tilt up to 30° reads quiet (gravity removed) | FW §13 | – |
+| U-MOV-06 | The RMS filters give the same result at 100, 200 and 400 Hz | FW §13 | – |
+| U-MOV-07 | 20 bit-identical raw samples count as the IMU lost and give `moving`; reused samples don't lower the RMS | FW §13 | – |
+| U-MOV-08 | With the speed estimate unknown and reading 40 km/h, the reset needs 3 s of quiet; a parked wheel still reaches `still` (§12 and §13 run together) | FW §12, §13 | – |
+| U-MOV-09 | With a 3 °/s gyro offset: no `still` before step B; step B's own test passes and learns the bias; `still` is reached afterwards | FW §3, §13 | – |
+| U-MOV-10 | Recorded or synthetic riding signals (straight at 10–40 km/h with the speed unknown, a steady turn, balancing at a stop) stay `moving` | FW §13 | – |
 
 ### Thermal derating
 
@@ -120,7 +135,7 @@ Status is "–" until a test exists or has been run.
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
 | U-REM-01 | Click, hold, double-click and hold-3 s map to the actions in the table | FW §7 | – |
-| U-REM-02 | Hold-3 s on/off is ignored while the wheel is moving | FW §7 | – |
+| U-REM-02 | Hold-3 s switches on at any time. It switches off only if `still` (FW §13) at the first press and no RMS above the move thresholds during the hold (single kicks ignored); otherwise it is cancelled | FW §7, §13 | – |
 | U-REM-03 | A remote disconnect keeps the current mode | FW §7 | – |
 | U-REM-04 | The head button produces the same actions as the remote | FW §7 | – |
 
@@ -129,9 +144,9 @@ Status is "–" until a test exists or has been run.
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
 | U-CFG-01 | Every setting written from the page is validated and clamped to its safe range; none can break a safety invariant (e.g. the moving brightness floor) | FW §11, §1 | – |
-| U-CFG-02 | The hotspot starts only when stationary, and stops as soon as the wheel moves or after 10 min idle | FW §11 | – |
+| U-CFG-02 | The hotspot starts only with the switch-off gesture's test (FW §13); it stops once `moving` has held 3 s (ignored during step C and 5 s after, at most 20 s) or after 10 min idle | FW §11, §13 | – |
 | U-CFG-03 | A write with a request ID already applied is not applied again | FW §11 | – |
-| U-CFG-04 | Triple-click then hold 2 s starts the page only when stationary, and doesn't trigger hold-3 s on/off | FW §7, §11 | – |
+| U-CFG-04 | Triple-click then hold 2 s starts the page only with the switch-off gesture's test (FW §13), and doesn't trigger hold-3 s on/off | FW §7, §11, §13 | – |
 
 ### Lidar fusion (optional hardware)
 
@@ -151,7 +166,7 @@ Status is "–" until a test exists or has been run.
 | U-CRN-01 | The lit side is the side the wheel turns toward; lean and yaw rate must agree | FW §10 | – |
 | U-CRN-02 | On above 8° lean or 20°/s yaw rate for 150 ms; off below 5° and 12°/s for 400 ms (hysteresis) | FW §10 | – |
 | U-CRN-03 | Brightness 40% at the threshold rising to 100% at 20°; fade in 0.2 s, out 0.6 s | FW §10 | – |
-| U-CRN-04 | Off when stationary, parked or on a sensor fault | FW §10 | – |
+| U-CRN-04 | Off when `still` (FW §13), parked or on a sensor fault | FW §10, §13 | – |
 | U-CRN-05 | After 20 s at full power, a side drops to 50% until it has been off for 20 s | FW §10 | – |
 | U-CRN-06 | Cornering lights never change the main beam's brightness or the mirror command | FW §1.6 | – |
 
@@ -161,7 +176,7 @@ These run long randomised input sequences against the whole control and state lo
 
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
-| U-SAFE-01 | While moving, no remote input or temperature turns the beam fully off | FW §1.1 | – |
+| U-SAFE-01 | While `moving` (FW §13), including with the IMU lost or frozen or the speed unknown, no remote input, temperature or input voltage lowers brightness below `B_MOVE_MIN`; if it was below at the start of `moving`, it never decreases. Only trolley mode may switch off (if the owner confirms the exception) | FW §1.1, §13 | – |
 | U-SAFE-02 | No lidar input raises the beam above where the IMU alone would put it | FW §1.2 | – |
 | U-SAFE-03 | Losing the lidar falls back to IMU only; losing the IMU fixes the mirror at the calibrated aim with reduced brightness; losing the remote keeps the mode | FW §1.3 | – |
 | U-SAFE-04 | No brightness change, from any cause, steps faster than the rate limit | FW §1.4 | – |
@@ -251,7 +266,8 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 | B-THM-01 | Heatsink rise in still air, at walking pace and at 25 km/h, with the airflow along the fins (fore-aft) | Within 25% of design §8 | – |
 | B-THM-02 | NTC reading against a thermocouple | Within 3 °C | – |
 | B-THM-03 | v4: lidar temperature inside the head (in the nose, near the LED boards and ahead of the heatsinks since 2026-11-21), parked in sun at full power then riding, with a thermocouple on the TFS20-L | Stays below 60 °C (TFS20-L rating) | – |
-| B-SLP-01 | Sleep current and wake on motion | Wakes on a nudge; sleep current recorded | – |
+| B-SLP-01 | Sleep current and wake on motion | Wakes on a nudge, and on a gentle ride-off at the ±32 g range's wake threshold (FW §13); sleep current recorded | – |
+| B-MOV-01 | Parked head with the servos active, the `moving` state logged; head-button presses and triple-clicks | Reaches and holds `still`; logs whether button presses exceed the kick thresholds (FW §13) | – |
 | B-REM-01 | DIY nRF52840 remote | Press-to-action latency ≤ 100 ms; battery life estimate recorded | – |
 | B-REM-02 | Cheap BLE shutter remote | First-press-after-sleep behaviour recorded | – |
 | B-CFG-01 | Calibration page on an iPhone and an Android phone | Joins the hotspot, shows live pitch, runs steps A–D and saves; every step also works with button and remote only | – |
@@ -281,6 +297,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 | R-ROAD-02 | `K_TILT` learned on flat ground; then hard acceleration and a hard stop | Learned value within 20% of a hand measurement; cutoff stays between 30 and 50 m throughout | – |
 | R-OFF-01 | Trolley mode and picking the wheel up | Beam goes off and comes back on | – |
 | R-OFF-02 | Parking for 2 and 10 min | Dims, then sleeps; wakes when moved | – |
+| R-MOV-01 | `moving` and its inputs logged over a mixed ride: smooth straights at 10–40 km/h, slow riding on a smooth indoor floor, stops at lights (balancing and foot down), pushing in trolley mode, parked | Never `still` while the wheel turns; `gyro_rms` and `acc_rms` while riding stay at least 2× above `G_MOVE` and `A_MOVE`; parked reaches `still` within 10 s. Results set the §13 thresholds | – |
 | R-THM-01 | Hour-long ride at night | Heatsink and internal temperatures stay below derating thresholds in normal mode | – |
 | R-RUN-01 | Runtime on a 20 Ah bank in normal mode | ≥ 2 h | – |
 | R-CRN-01 | Night ride through left and right turns and roundabouts | Inside of each turn lit; no flicker or false triggers on straights | – |
