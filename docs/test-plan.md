@@ -144,7 +144,7 @@ Status is "–" until a test exists or has been run.
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
 | U-CFG-01 | Every setting written from the page is validated and clamped to its safe range; none can break a safety invariant (e.g. the moving brightness floor) | FW §11, §1 | – |
-| U-CFG-02 | The hotspot starts only with the page gesture's test (FW §13); it stops once the RMS has stayed above a move threshold, or the IMU has been lost or frozen, for 3 s (10 s during a guided step B, C or D, which starts only after 1 s below the move thresholds; the count restarts when a step ends); before step B, riding signals with a 6 °/s gyro offset drop it within 3 s, not on kicks alone, or after 10 min idle | FW §11, §13 | – |
+| U-CFG-02 | The hotspot starts only with the page gesture's test (FW §13). It stops after 10 min idle, or once the RMS has stayed above a move threshold, or the IMU has been lost or frozen, for 3 s (10 s during a guided step B, C or D, which starts only after 1 s below the move thresholds; the count restarts when a step ends); kicks alone don't stop it. Before step B, riding signals with a 6 °/s gyro offset stop it after 3 s above the threshold (within about 4 s) | FW §11, §13 | – |
 | U-CFG-03 | A write with a request ID already applied is not applied again | FW §11 | – |
 | U-CFG-04 | Triple-click then hold 2 s starts the page only if `still` throughout (step B's own test until step B is first done; FW §13), and doesn't trigger hold-3 s on/off | FW §7, §11, §13 | – |
 
@@ -267,7 +267,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 | B-THM-02 | NTC reading against a thermocouple | Within 3 °C | – |
 | B-THM-03 | v4: lidar temperature inside the head (in the nose, near the LED boards and ahead of the heatsinks since 2026-11-21), parked in sun at full power then riding, with a thermocouple on the TFS20-L | Stays below 60 °C (TFS20-L rating) | – |
 | B-SLP-01 | Sleep current and wake on motion | Wakes on a nudge and on a gentle ride-off, with the IMU switched to ±4 g for the wake interrupt (FW §13); sleep current recorded | – |
-| B-MOV-01 | Parked head with the servos active, the `moving` state logged; head-button presses and triple-clicks | Reaches and holds `still`; logs whether button presses exceed the kick thresholds, and whether a triple-click retried within 10 s is cancelled; the hotspot stays up through guided steps B to D with the wheel held by hand, and stops within 3 s of the IMU being unplugged, and the page gesture works before step B (FW §13) | – |
+| B-MOV-01 | Parked head with the servos active, the `moving` state logged; head-button presses and triple-clicks | Reaches and holds `still`; logs whether button presses exceed the kick thresholds, and whether a triple-click or hold-3 s off retried within 10 s is cancelled; the hotspot stays up through guided steps B to D with the wheel held by hand, and stops within 3 s of the IMU being unplugged, and the page gesture works before step B (FW §13) | – |
 | B-REM-01 | DIY nRF52840 remote | Press-to-action latency ≤ 100 ms; battery life estimate recorded | – |
 | B-REM-02 | Cheap BLE shutter remote | First-press-after-sleep behaviour recorded | – |
 | B-CFG-01 | Calibration page on an iPhone and an Android phone | Joins the hotspot, shows live pitch, runs steps A–D and saves; every step also works with button and remote only | – |
