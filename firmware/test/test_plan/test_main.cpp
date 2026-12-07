@@ -65,7 +65,9 @@ bool continued(const std::string& src, size_t i) {
 }
 
 // C++ source with comments, string literals and character literals blanked out
-// (each replaced by a space, newlines kept), so that only code is scanned.
+// (each replaced by a space), so that only code is scanned. Most newlines are kept,
+// but not all (a backslash-newline inside a literal is dropped), so positions in the
+// result don't map back to source lines.
 std::string code_only(const std::string& src) {
     std::string out;
     out.reserve(src.size());
@@ -229,12 +231,13 @@ void test_U_PLAN_02_scan_counts_only_tests_that_run() {
     // backslash hides the next line too; a prefixed quote character literal does not
     // open a string. None of these RUN_TESTs count.
     s = scan_source("void test_U_AA_13_j() {}\nvoid test_U_AA_15_l() {}\n"
-                    "void test_U_AA_16_m() {}\nint main() {\n"
+                    "void test_U_AA_16_m() {}\nvoid test_U_AA_18_o() {}\nint main() {\n"
+                    "  // note, CRLF line end \\\r\n  RUN_TEST(test_U_AA_18_o);\r\n"
                     "  wchar_t w = L'\"'; puts(\"RUN_TEST(test_U_AA_13_j);\");\n"
                     "  // note \\\n  RUN_TEST(test_U_AA_15_l);\n"
                     "  puts(\"\\\" RUN_TEST(test_U_AA_16_m); \");\n}\n");
     TEST_ASSERT_TRUE(s.run_ids.empty());
-    TEST_ASSERT_TRUE(s.not_run.size() == 3);
+    TEST_ASSERT_TRUE(s.not_run.size() == 4);
 
     // A prefixed quote character literal ends where it should, and an unterminated
     // literal stops at the end of its line: the RUN_TEST after each counts.
