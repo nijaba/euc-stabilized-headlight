@@ -9,6 +9,7 @@ namespace board {
 constexpr int kSda = 5;   // D4
 constexpr int kScl = 6;   // D5
 constexpr uint32_t kI2cHz = 400000;
+constexpr uint16_t kI2cTimeoutMs = 2;   // firmware-spec §2: a 14-byte read takes ~0.4 ms
 constexpr uint8_t kImuAddr = 0x6A;   // Adafruit LSM6DSO32 breakout default (0x6B with its DO jumper)
 
 // Servo PWM (v4: pitch and yaw for each mirror)
