@@ -54,7 +54,7 @@ Goal: the protoboard powers both channels safely and dims them smoothly.
 
 **Order (owner, 2026-12-06):** first the extended B-DRV-01 (the DIM curve, both drivers' turn-on thresholds cold and hot, DIM's open voltage and source current) and B-THM-01 on a real v4 heatsink. They confirm or reset the LED failsafe foldback (design §7, option E, provisional) before it's built.
 
-**Bench safety, before any LED is powered (2026-12-06).** Whenever the XIAO isn't running firmware that holds DIM, both DIM inputs float and both drivers run at their full 2.1 A: during flashing, a reset, the bootloader, a brown-out or a crash loop, as well as with the board unplugged.
+**Bench safety, before any LED is powered (2026-12-06).** Whenever the XIAO isn't running firmware that holds DIM, both DIM inputs float and both drivers run at their full 2.1 A, the board unplugged included.
 - **A jumper from each DIM to ground, fitted by default on the bench.** It holds each channel off or at its minimum (B-DRV-02 settles which; check at the 0.3 A limit on first power-up) whatever the MCU does. Remove it only for a test that needs DIM driven or floating (B-DRV-01 to B-DRV-06, B-SLP-01, B-SLP-02, B-WDT-01), and refit it afterwards. Bench only: in the head it would defeat the dead-MCU failsafe.
 - **The LED supply on its own switch:** the bench supply's output button, or an inline switch between the 15 V supply and the BuckBlocks' input. The XIAO keeps its USB power separately, with a common ground between the two.
 - **LED supply off before every upload, reset or bootloader entry** (except the deliberate resets below), and whenever nobody is watching.

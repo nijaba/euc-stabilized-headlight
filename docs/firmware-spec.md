@@ -16,6 +16,7 @@
 4. All brightness changes are rate-limited, so there are no visible steps or flicker. Exception (owner, 2026-12-07): the off transitions of trolley mode and crash are immediate (§4, LED output in off and sleep).
 5. If the MCU dies, the BuckBlock DIM inputs float and the light runs at full current, folding back smoothly above about 68 °C to a fixed floor, never off (hardware failsafe).
    - Wording approved by the owner on 2026-12-07 (design §7 "LED failsafe and DIM states": an analog thermal foldback, provisional until the phase 3 bench measurements).
+   - "Never off" holds for every single fault but one, a short across the floor's reference, which the owner accepted for the bench phase (2026-12-07); the custom PCB adds a second, independent floor (design §7, failure modes; §10).
 6. The cornering lights only add light. They never dim or move the main beam, and any fault turns them off.
 
 ## 2. Control loop (200–400 Hz)

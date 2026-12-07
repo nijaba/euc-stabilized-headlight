@@ -389,7 +389,7 @@ footer p { margin: 0 0 8px; max-width: 80ch; }
       <li><span class="n">1</span><span><b>Never dark while moving.</b> Neither the remote nor heat can switch the beam fully off while the wheel is moving. The one exception is trolley mode, when the wheel is pushed with the head pointing up or down.</span></li>
       <li><span class="n">2</span><span><b>The lidar can only lower the beam.</b> An obstacle it detects can never raise it.</span></li>
       <li><span class="n">3</span><span><b>Failures fall back safely.</b> Lidar lost: IMU only. IMU lost: mirrors fixed at the calibrated aim, reduced brightness. Remote lost: keep the current mode.</span></li>
-      <li><span class="n">4</span><span><b>No flicker or steps.</b> Every brightness change is rate-limited.</span></li>
+      <li><span class="n">4</span><span><b>No flicker or steps.</b> Every brightness change is rate-limited, except that trolley mode and a crash switch the beam off at once.</span></li>
       <li><span class="n">5</span><span><b>Hardware failsafe.</b> If the microcontroller dies, the drivers run at full current, folding back smoothly above about 68 °C to a fixed floor, never off.</span></li>
     </ul>
   </div>
