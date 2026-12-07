@@ -63,10 +63,20 @@ These are the safety invariants from firmware-spec.md §1. Each one has tests in
 
 ## How to work here
 
-1. Read the matching part of the design doc or firmware spec. If it's silent or wrong, ask. When the owner decides, update the doc in the same change, with the date of the decision.
+1. Read the matching part of the design doc or firmware spec. If it's silent or wrong, ask. When the owner decides, update the doc in the same change, with the date of the decision. A high-level design passes the Fable design check (below) before anything is built on it.
 2. Keep pure logic (filter, mirror maths, state machines, derating tables, lidar rules) in modules with no hardware I/O, so it runs under `pio test -e native`. Pass `now` and sensor readings in; never read the clock or hardware inside them.
 3. Every automated test's name starts with its test-plan ID, for example `test_U_FILT_02_braking_does_not_tilt`. Add the row to `docs/test-plan.md` in the same change. Bench, enclosure and ride tests are recorded in the plan with a date and result.
 4. A bug fix's test must fail without the fix: remove the fix once and watch it fail.
 5. When a part changes, update `hardware/BOM.md`, `hardware/BOM.csv` and the cost summary together, and check the cost and weight limits.
-6. One branch and one PR per task, including docs and a `CHANGELOG.md` line. Ask before merging each PR, and merge with a merge commit. Commits are signed; never bypass signing.
+6. One branch and one PR per task, including docs and a `CHANGELOG.md` line. After the Fable review (below), ask before merging each PR, and merge with a merge commit. Commits are signed; never bypass signing.
 7. Say plainly what wasn't verified, for example "logic tested on the host only, not on the board".
+
+## Fable reviews
+
+The owner set these rules on 2026-12-06. "Fable" means the current Claude Fable model (`claude-fable-5-2` on 2026-12-06), run as a subagent or a separate session with a fresh context, never by the session that wrote the work. If Fable can't be run, stop and ask the owner.
+
+1. **Designs before implementation.** Fable checks every high-level design before any further implementation is built on it: a new section of `docs/design.md` or `docs/firmware-spec.md`, a change to what a section decides, or a change to the layout, power path or safety invariants. Typo and wording fixes don't need it. Implementation waits until Fable's findings are fixed or the owner has set them aside.
+2. **Every commit before merge.** Fable reviews every commit in a PR before the PR is merged. Commits pushed after the review, fixes for its findings included, are reviewed too: the review must cover the PR's final head. Report the result in the PR and fix what it finds. When asking the owner to merge, list anything not fixed and why; the owner decides.
+3. **Periodic fresh-context reviews.** Fable reviews the whole repository with a fresh context when it judges that the volume of change since the last one justifies it. Each commit review (rule 2) also says whether one is due. The report goes in `review-<date>.local.md` (git ignores it), written so each finding can be filed as it stands: a short issue-style title, then a body that makes sense on its own (severity, file and line, what's wrong, how it fails, suggested fix). Closely related findings that one PR would fix go together, and the text carries no personal data, since the repository is public. Its findings are filed as GitHub issues, and each issue is fixed in a PR of its own. Update the line below when one is done, in the first PR that acts on its findings, or in a PR of its own if there are none.
+
+Last fresh-context review: started 2026-12-06 on `main` at `a6d6548`, in progress.
