@@ -5,6 +5,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- Fable reviews (owner, 2026-12-06): at most five review loops per worker on a given issue; after that, open findings go to the owner.
 - First fresh-context review (Fable, 2026-12-06) filed: 13 public issues (#44 to #56) and 6 private draft security advisories. CLAUDE.md: findings of the kind `SECURITY.md` keeps private are filed as private advisories, not public issues (owner).
 - Fable reviews (owner, 2026-12-06): CLAUDE.md gains three rules. Fable checks every high-level design before implementation, reviews every commit before its PR is merged, and runs a fresh-context review of the whole repository when the volume of change justifies it, its findings filed as GitHub issues. The first one started on 2026-12-06.
 - Firmware hardware layer (build plan phase 2): LSM6DSO32 driver over I²C (±32 g, ±500 dps, 416 Hz), servo PWM on LEDC (50 Hz, 14 bit, 500–2500 µs), and a 200 Hz bench loop that drives both mirrors' pitch servos from the pitch filter and hill follower, holds the yaw servos at trim, falls back to the calibrated aim if the IMU stops answering, and prints a key=value telemetry line at 20 Hz. Pure parts tested on the host: U-IMU-01..04, U-SRV-01..02, U-TEL-01..02. Builds for the board; not yet run on hardware.
