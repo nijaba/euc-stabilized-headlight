@@ -24,7 +24,8 @@ bool Lsm6dso32::begin(TwoWire& wire, uint8_t addr) {
     if (!read_regs(kWhoAmI, &id, 1) || id != kWhoAmIValue) return false;
 
     // Start from the reset state whatever happened before (a brown-out can leave it anywhere).
-    if (!write_reg(kCtrl3C, kSwReset)) return false;
+    // ST's procedure powers the gyro down before the software reset.
+    if (!write_reg(kCtrl2G, 0x00) || !write_reg(kCtrl3C, kSwReset)) return false;
     bool reset_done = false;
     for (int i = 0; i < 10 && !reset_done; ++i) {
         delayMicroseconds(50);
@@ -43,8 +44,8 @@ bool Lsm6dso32::begin(TwoWire& wire, uint8_t addr) {
 
 void i2c_bus_clear(int sda, int scl) {
     pinMode(sda, INPUT_PULLUP);
+    digitalWrite(scl, HIGH);   // latch high first, so switching to output doesn't pull SCL low
     pinMode(scl, OUTPUT_OPEN_DRAIN);
-    digitalWrite(scl, HIGH);
     for (int i = 0; i < 9; ++i) {   // clock out whatever byte a slave is stuck in
         delayMicroseconds(5);
         digitalWrite(scl, LOW);
@@ -54,8 +55,8 @@ void i2c_bus_clear(int sda, int scl) {
     // STOP: SDA rises while SCL is high
     delayMicroseconds(5);
     digitalWrite(scl, LOW);
-    pinMode(sda, OUTPUT_OPEN_DRAIN);
     digitalWrite(sda, LOW);
+    pinMode(sda, OUTPUT_OPEN_DRAIN);
     delayMicroseconds(5);
     digitalWrite(scl, HIGH);
     delayMicroseconds(5);

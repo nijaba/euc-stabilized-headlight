@@ -117,8 +117,13 @@ void test_U_IMU_04_a_run_of_failed_reads_trips_the_fallback_and_asks_for_a_reini
     TEST_ASSERT_TRUE(o.lost);
     TEST_ASSERT_TRUE(o.reinit);                                // re-initialise straight away
     TEST_ASSERT_FALSE(imu_watch_wants_read(w));                // and read nothing until then
-    // twenty acknowledged reads no longer bring it back without a re-initialisation
-    for (int i = 0; i < 40; ++i) TEST_ASSERT_TRUE(imu_watch_step(w, p, true, live(i)).lost);
+    // twenty acknowledged reads no longer bring it back without a re-initialisation, and the
+    // re-initialisation stays asked for until the caller reports it
+    for (int i = 0; i < 40; ++i) {
+        const ImuWatchOut o2 = imu_watch_step(w, p, true, live(i));
+        TEST_ASSERT_TRUE(o2.lost);
+        TEST_ASSERT_TRUE(o2.reinit);
+    }
 }
 
 void test_U_IMU_05_implausible_samples_count_as_failed_reads() {
@@ -158,13 +163,16 @@ void test_U_IMU_05_implausible_samples_count_as_failed_reads() {
         boot(w, p);
         for (int i = 0; i < 100; ++i) TEST_ASSERT_TRUE(imu_watch_step(w, p, true, live(i, 0, 0, 0)).use_sample);
     }
-    // a bus error carries no sample and restarts the repeat count
+    // bus errors between repeated samples don't restart the repeat count: a powered-down IMU
+    // on an intermittent cable (one bus error every few reads) still trips
     {
         ImuWatch w;
         boot(w, p);
-        for (int i = 0; i < 9; ++i) imu_watch_step(w, p, true, kZeros);
-        TEST_ASSERT_FALSE(imu_watch_step(w, p, false, kZeros).use_sample);
-        TEST_ASSERT_TRUE(imu_watch_step(w, p, true, kZeros).use_sample);
+        bool lost = false;
+        for (int i = 0; i < 40 && !lost; ++i) {
+            lost = imu_watch_step(w, p, i % 4 != 3, kZeros).lost;   // every 4th read is a bus error
+        }
+        TEST_ASSERT_TRUE(lost);
     }
 }
 
@@ -191,19 +199,23 @@ void test_U_IMU_06_recovery_needs_a_reinit_a_settle_time_and_a_run_of_good_reads
     TEST_ASSERT_TRUE(imu_watch_step(w, p, false, kZeros).reinit);
     imu_watch_reinit_done(w, p, true);
     settle(w, p);
-    // tilted 10 deg nose up at rest: acc = (sin, 0, cos) * 1025 counts
-    const int16_t ax = static_cast<int16_t>(1025 * std::sin(10 * kDeg));
-    const int16_t az = static_cast<int16_t>(1025 * std::cos(10 * kDeg));
-    ImuWatchOut o = run_live(w, p, p.good_to_recover - 1, ax, az);
+    // the run alternates between 5 and 15 deg nose up (rocking), ending on 15: the seed is the
+    // mean (about 10 deg), not the last sample
+    auto tilted = [](int i) {
+        const float th = (i % 2 == 0 ? 5.0f : 15.0f) * kDeg;
+        return live(i, static_cast<int16_t>(1025 * std::sin(th)), 0, static_cast<int16_t>(1025 * std::cos(th)));
+    };
+    ImuWatchOut o{};
+    for (int i = 0; i < p.good_to_recover - 1; ++i) o = imu_watch_step(w, p, true, tilted(i));
     TEST_ASSERT_TRUE(o.lost);
     TEST_ASSERT_FALSE(o.reseed);
-    o = imu_watch_step(w, p, true, live(19, ax, 0, az));
+    o = imu_watch_step(w, p, true, tilted(p.good_to_recover - 1));
     TEST_ASSERT_FALSE(o.lost);
     TEST_ASSERT_TRUE(o.reseed);
     TEST_ASSERT_TRUE(o.use_sample);
     const ImuSample seed{o.reseed_acc_g, {0, 0, 0}, 25.0f};
-    TEST_ASSERT_FLOAT_WITHIN(0.1f, 10.0f, pitch_inputs(seed, ImuMount{}).acc_pitch_deg);
-    TEST_ASSERT_FALSE(imu_watch_step(w, p, true, live(20, ax, 0, az)).reseed);   // once only
+    TEST_ASSERT_FLOAT_WITHIN(0.2f, 10.0f, pitch_inputs(seed, ImuMount{}).acc_pitch_deg);
+    TEST_ASSERT_FALSE(imu_watch_step(w, p, true, live(20)).reseed);   // once only
 
     // a failure during the recovery run: unconfigured again, re-initialised 100 ms later
     for (int i = 0; i < p.fail_to_trip; ++i) imu_watch_step(w, p, false, kZeros);
@@ -249,6 +261,15 @@ void test_U_IMU_07_recovery_waits_for_a_steady_run_and_slows_down_after_a_recent
 
     // tripped again 2 s later: the next recovery needs 200 good reads (1 s), not 20
     run_live(w, p, 400);
+    for (int i = 0; i < p.fail_to_trip; ++i) imu_watch_step(w, p, false, kZeros);
+    TEST_ASSERT_TRUE(w.lost);
+    imu_watch_reinit_done(w, p, true);
+    settle(w, p);
+    TEST_ASSERT_TRUE(run_live(w, p, p.good_to_recover_flap - 1).lost);
+    TEST_ASSERT_TRUE(run_live(w, p, 1).reseed);
+
+    // tripped just under 10 s later: still 200
+    run_live(w, p, p.flap_window - 10);
     for (int i = 0; i < p.fail_to_trip; ++i) imu_watch_step(w, p, false, kZeros);
     TEST_ASSERT_TRUE(w.lost);
     imu_watch_reinit_done(w, p, true);

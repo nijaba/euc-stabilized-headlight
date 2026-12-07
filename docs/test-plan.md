@@ -64,9 +64,9 @@ Status is "–" until a test exists or has been run.
 | U-IMU-02 | The accelerometer pitch is the same head pitch whichever way the IMU is mounted (mount given as forward and up axes) | FW §2, §3 | Pass (host), 2026-11-22 |
 | U-IMU-03 | The pitch rate is the gyro rate about the head's right axis, positive nose up, for any mounting | FW §2 | Pass (host), 2026-11-22 |
 | U-IMU-04 | From a trusted IMU, 5 failed reads in a row trip the IMU-lost fallback and ask for a re-initialisation at once; a shorter run is ridden through, reusing the last sample; after the trip, acknowledged reads alone never bring it back | FW §2, §1.3 | Pass (host), 2026-12-06 |
-| U-IMU-05 | A read also fails when the sample is implausible: the 10th or later identical raw sample in a row (the first 9 are used), or an accelerometer norm above 16 g; free fall near 0 g is plausible; a bus error restarts the repeat count | FW §2 | Pass (host), 2026-12-06 |
-| U-IMU-06 | Boot starts lost; a failed re-initialisation is retried every 100 ms with no reads in between; a successful one is followed by 100 ms without reads, then 20 good reads recover and re-seed from their mean accelerometer (10° tilt gives 10°); a failure during the run unconfigures it; a re-initialised IMU that repeats one sample is never trusted | FW §2 | Pass (host), 2026-12-06 |
-| U-IMU-07 | A recovery run counts only if steady (mean norm within 1 ± 0.06 g, mean gyro under 5 °/s): braking, free fall and turning keep the fallback and are reported as unsteady; a unit reading 1.04 g at rest still recovers; a trip within 10 s of the last recovery needs 200 good reads | FW §2 | Pass (host), 2026-12-06 |
+| U-IMU-05 | A read also fails when the sample is implausible: the 10th or later identical raw sample in a row (the first 9 are used), or an accelerometer norm above 16 g; free fall near 0 g is plausible; bus errors between repeated samples don't restart the repeat count | FW §2 | Pass (host), 2026-12-06 |
+| U-IMU-06 | Boot starts lost; a failed re-initialisation is retried every 100 ms with no reads in between; a successful one is followed by 100 ms without reads, then 20 good reads recover and re-seed from their mean accelerometer (a run spread over 5° to 15° of tilt gives 10°); a failure during the run unconfigures it; a re-initialised IMU that repeats one sample is never trusted | FW §2 | Pass (host), 2026-12-06 |
+| U-IMU-07 | A recovery run counts only if steady (mean norm within 1 ± 0.06 g, mean gyro under 5 °/s): braking, free fall and turning keep the fallback and are reported as unsteady; a unit reading 1.04 g at rest still recovers; a trip within 10 s of the last recovery (checked at 2 s and just under 10 s) needs 200 good reads, one after it 20 | FW §2 | Pass (host), 2026-12-06 |
 
 ### Servo output
 
@@ -203,7 +203,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 
 | ID | What it checks | Pass if | Status |
 |---|---|---|---|
-| B-IMU-02 | Unplug and replug the IMU while running, at boot (board powered with the IMU unplugged, then plugged in), and with SDA shorted to ground for 1 s; also log the at-rest accelerometer norm in six orientations | `IMU_LOST` within 0.1 s and mirrors at the calibrated aim; back to `RUN` within 0.5 s of a clean replug, with pitch matching the accelerometer (no sweep); the shorted bus recovers once released; at-rest norm within 1 ± 0.015 g (otherwise add the scale calibration, FW §2) | – |
+| B-IMU-02 | Unplug and replug the IMU while running, at boot (board powered with the IMU unplugged, then plugged in), and with SDA shorted to ground for 1 s; also log the at-rest accelerometer norm in six orientations | `IMU_LOST` within 0.1 s and mirrors at the calibrated aim; back to `RUN` within 0.5 s of a clean replug (1.5 s if the trip came within 10 s of boot or of the last recovery), with each re-initialisation step logged under 25 ms, with pitch matching the accelerometer (no sweep); the shorted bus recovers once released; no heap growth over 10 min unplugged; at-rest norm within 1 ± 0.015 g (otherwise add the scale calibration, FW §2) | – |
 
 ### Mirror and servo
 

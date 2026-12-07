@@ -24,12 +24,10 @@ void forget_samples(ImuWatch& w) {
     w.have_prev = false;
 }
 
-// Classifies one read and updates the repeat count. A bus error carries no sample and resets it.
+// Classifies one read and updates the repeat count. A bus error carries no sample and leaves
+// the count alone, so bus errors interleaved with a repeated sample can't hide it.
 bool good_read(ImuWatch& w, const ImuWatchParams& p, bool read_ok, const ImuRaw& raw, ImuSample& s) {
-    if (!read_ok) {
-        forget_samples(w);
-        return false;
-    }
+    if (!read_ok) return false;
     w.repeats = (w.have_prev && same(raw, w.prev)) ? w.repeats + 1 : 1;
     w.prev = raw;
     w.have_prev = true;

@@ -92,7 +92,6 @@ void loop() {
     hl::ImuRaw raw{};
     const bool read_ok = hl::imu_watch_wants_read(watch) && imu.read(raw);
     const hl::ImuWatchOut w = hl::imu_watch_step(watch, kWatchParams, read_ok, raw);
-    if (w.reinit) hl::imu_watch_reinit_done(watch, kWatchParams, imu_reinit());
     if (w.unsteady) Serial.println("headlight: IMU answering but not steady, holding the aim");
     if (w.lost != was_lost) Serial.println(w.lost ? "headlight: IMU lost, holding the aim" : "headlight: IMU trusted");
     was_lost = w.lost;
@@ -102,6 +101,7 @@ void loop() {
         last_sample.acc_g = w.reseed_acc_g;
         filter.pitch_deg = hl::pitch_inputs(last_sample, kMount).acc_pitch_deg;
         road.road_imu_deg = filter.pitch_deg;
+        road.hold_s = 0.0f;   // a hold-off from before the loss doesn't apply to the new estimate
     }
 
     float mirror = 0.0f;
@@ -117,6 +117,8 @@ void loop() {
     }
     float servo_l = 0.0f, servo_r = 0.0f;
     drive_mirrors(mirror, servo_l, servo_r);
+    // Re-initialise after the mirrors are at the aim: on a stuck bus it can take ~20 ms.
+    if (w.reinit) hl::imu_watch_reinit_done(watch, kWatchParams, imu_reinit());
 
     if (++ticks % kReportEvery == 0) {
         const hl::TelemetryFrame f{millis(), filter.pitch_deg, road.road_imu_deg, mirror, servo_l, servo_r,
