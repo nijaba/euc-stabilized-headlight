@@ -154,7 +154,7 @@ Where it goes in normal mode:
 - **LEDs:** 2 channels × ~6.2 V × 1.5 A ≈ 18.6 W. With the BuckBlocks at about 90% efficiency, that's ~20.5 W from the input.
 - **Electronics:** MCU, IMU, ring LED and a servo that is mostly holding position use well under 1 W. The servo draws brief peaks of up to ~1 A at 5 V, which the 470 µF capacitor on the 5 V rail absorbs.
 - **Heat:** about 12 W, shed by the aluminium lid (§8).
-- **Parked:** 20% brightness after 2 min still; near zero in sleep after 10 min.
+- **Parked:** fades off after 5 s still at a tilt, on its stand or against a wall (once calibrated); 20% after 2 min still and level; near zero in sleep after 10 min.
 
 Cold weather cuts usable capacity by about 20%, so plan on about 2 h in normal mode in winter.
 
