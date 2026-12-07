@@ -2,11 +2,12 @@
 //
 // - Every test function named test_U_<AREA>_<NN>_... uses an ID that has a row in
 //   docs/test-plan.md.
-// - Every test function is run: its file has a RUN_TEST() call for it, outside
-//   comments and string literals. A test that is defined but never run counts as
-//   missing.
+// - Every test function has a RUN_TEST() call for it in its file, outside comments
+//   and string and character literals. A test with none counts as missing. This is a
+//   text scan: it does not see the preprocessor, so a RUN_TEST inside #if 0, or in
+//   code that never runs, still counts.
 // - Every U- row whose status is not "–" (not automated yet) has at least one test
-//   that is run.
+//   with a RUN_TEST call.
 //
 // U-PLAN-02 checks the scanner itself on small source fixtures.
 #include <unity.h>
@@ -70,9 +71,10 @@ std::string code_only(const std::string& src) {
             const size_t stop = end == std::string::npos ? n : end + close.size();
             for (; i < stop; ++i) if (src[i] == '\n') out += '\n';
             out += ' ';
-        } else if (c == '"' || (c == '\'' && !(i > 0 && ident_char(src[i - 1]) &&
-                                              src[i - 1] >= '0' && src[i - 1] <= '9'))) {
-            // String or character literal (a ' right after a digit is a digit separator).
+        } else if (c == '"' || (c == '\'' && !(i > 0 && ident_char(src[i - 1])))) {
+            // String or character literal. A ' right after an identifier character is
+            // a digit separator (1'000, 0xFF'FF); prefixed ones like u'a' are left as
+            // code, which is harmless here.
             ++i;
             while (i < n && src[i] != c && src[i] != '\n') i += (src[i] == '\\') ? 2 : 1;
             if (i < n && src[i] == c) ++i;
@@ -155,7 +157,7 @@ void test_U_PLAN_01_plan_and_tests_agree() {
         if (!rows.count(id)) problems += "\n  test uses " + id + ", which has no row in the plan";
     for (const auto& [id, status] : rows)
         if (!not_automated_yet(status) && !ids.count(id))
-            problems += "\n  plan row " + id + " says \"" + status + "\" but no test with its ID is run";
+            problems += "\n  plan row " + id + " says \"" + status + "\" but no test with its ID has a RUN_TEST call";
     TEST_ASSERT_TRUE_MESSAGE(problems.empty(), problems.c_str());
 }
 
@@ -187,6 +189,28 @@ void test_U_PLAN_02_scan_counts_only_tests_that_run() {
     // A test definition inside a comment or string is not a test.
     s = scan_source("// void test_U_AA_05_c() {}\nconst char* t = \"void test_U_AA_06_d() {}\";\n");
     TEST_ASSERT_TRUE(s.run_ids.empty());
+    TEST_ASSERT_TRUE(s.not_run.empty());
+
+    // Raw strings: a RUN_TEST between quotes inside one does not count, and one with
+    // a lone embedded quote ends at its own delimiter, so a real RUN_TEST after it
+    // still counts.
+    s = scan_source("void test_U_AA_07_e() {}\nvoid test_U_AA_08_f() {}\nint main() {\n"
+                    "  const char* r = R\"x(\" RUN_TEST(test_U_AA_07_e); \")x\";\n"
+                    "  const char* q = R\"(\")\"; RUN_TEST(test_U_AA_08_f);\n}\n");
+    TEST_ASSERT_TRUE(s.not_run.count("test_U_AA_07_e") == 1);
+    TEST_ASSERT_TRUE(s.run_ids.count("U-AA-08") == 1);
+
+    // A quote character literal does not open a string, and a digit separator
+    // (decimal or after a hex digit) does not open a character literal: the RUN_TEST
+    // after each still counts.
+    s = scan_source("void test_U_AA_09_g() {}\nvoid test_U_AA_10_h() {}\n"
+                    "void test_U_AA_11_i() {}\nint main() {\n"
+                    "  char c = '\"'; RUN_TEST(test_U_AA_09_g);\n"
+                    "  int n = 1'000; RUN_TEST(test_U_AA_10_h);\n"
+                    "  int m = 0xFF'FF; RUN_TEST(test_U_AA_11_i);\n}\n");
+    TEST_ASSERT_TRUE(s.run_ids.count("U-AA-09") == 1);
+    TEST_ASSERT_TRUE(s.run_ids.count("U-AA-10") == 1);
+    TEST_ASSERT_TRUE(s.run_ids.count("U-AA-11") == 1);
     TEST_ASSERT_TRUE(s.not_run.empty());
 }
 
