@@ -100,7 +100,7 @@ Status is "–" until a test exists or has been run.
 | U-OFF-03 | `still` (FW §13) for 2 min dims to 20%; for 10 min goes to sleep; any return to `moving` restarts the count | FW §4, §13 | – |
 | U-OFF-04 | `moving` (FW §13) restores the last mode from the dim; from sleep, the motion interrupt wakes the head first | FW §4, §13 | – |
 | U-OFF-05 | Inputs held at each threshold don't make the state chatter (hysteresis) | FW §4 | – |
-| U-OFF-07 | While `still` (FW §13), the accelerometer's pitch more than 10° from level, forward or back (with `|acc|` within 0.1 g of 1 g and the IMU not lost), for 5 s fades the beam and cornering lights off at the rate limit and then parks the mirror; before calibration step B the rule never fires; at 9° it stays on; a tilt under 5 s, or a dip back under 10° that restarts the count, doesn't; `moving` for `T_RETURN` brings it back on, ramped; after a crash (U-OFF-02) the crash rule applies instead; never while `moving` | FW §4, §13 | – |
+| U-OFF-07 | While `still` (FW §13), the accelerometer's pitch more than 10° from level, forward or back (with `|acc|` within 0.1 g of 1 g and the IMU not lost), for 5 s fades the beam and cornering lights off at the rate limit and then parks the mirror; before calibration steps B and C the rule never fires; `moving` during the fade stops it, and after `T_RETURN` the previous mode returns, not `B_MOVE_MIN`; at 9° it stays on; a tilt under 5 s, or a dip back under 10° that restarts the count, doesn't; `moving` for `T_RETURN` brings it back on, ramped; after a crash (U-OFF-02) the crash rule applies instead; never while `moving` | FW §4, §13 | – |
 
 ### Moving or still
 
