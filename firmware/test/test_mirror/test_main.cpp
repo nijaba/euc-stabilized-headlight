@@ -51,6 +51,11 @@ void test_U_MIR_04_aim_is_up_positive_and_clamped_at_or_below_the_reference() {
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, -1.2f, aim_clamp(p, nan));
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, aim_clamp(p, 0.5f));
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, -4.0f, aim_clamp(p, -4.5f));
+    MirrorParams odd;   // a default outside the range is clamped too, and min > max can't raise the aim
+    odd.aim_default_deg = 3.0f;
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, aim_clamp(odd, nan));
+    odd.aim_max_deg = -5.0f;
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -4.0f, aim_clamp(odd, 1.0f));
 }
 
 void test_U_MIR_05_level_offset_is_bounded() {
@@ -66,6 +71,9 @@ void test_U_MIR_05_level_offset_is_bounded() {
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, 1.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, 2.0f));    // at the bound
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, 5.0f, mirror_pitch_error(p, 3.0f, 9.0f, false, -2.0f));
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, -6.0f, mirror_pitch_error(p, 3.0f, 9.0f, true, 5.0f));   // road
+    MirrorParams neg;   // the bound is a magnitude
+    neg.level_offset_max_deg = -2.0f;
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 1.0f, mirror_pitch_error(neg, 3.0f, 9.0f, false, 5.0f));
 }
 
 int main() {

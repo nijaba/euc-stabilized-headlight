@@ -44,14 +44,14 @@ void test_U_ROAD_02_follow_road_off_holds_gravity_level() {
     MirrorParams mp;
     const float aim = -1.2f;
     for (float level_offset : {0.0f, 1.0f}) {
-    for (float road = -6.0f; road <= 6.0f; road += 3.0f) {
-        for (float pitch = -10.0f; pitch <= 10.0f; pitch += 2.5f) {
-            const float err = mirror_pitch_error(mp, pitch, road, false, level_offset);
-            const float mirror = mirror_command(mp, err, aim);
-            const float beam = pitch + 2.0f * mirror;   // the mirror doubles its angle
-            TEST_ASSERT_FLOAT_WITHIN(1e-4f, level_offset + aim, beam);
+        for (float road = -6.0f; road <= 6.0f; road += 3.0f) {
+            for (float pitch = -10.0f; pitch <= 10.0f; pitch += 2.5f) {
+                const float err = mirror_pitch_error(mp, pitch, road, false, level_offset);
+                const float mirror = mirror_command(mp, err, aim);
+                const float beam = pitch + 2.0f * mirror;   // the mirror doubles its angle
+                TEST_ASSERT_FLOAT_WITHIN(1e-4f, level_offset + aim, beam);
+            }
         }
-    }
     }
 }
 

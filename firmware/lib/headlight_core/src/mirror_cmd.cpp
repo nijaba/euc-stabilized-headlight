@@ -8,9 +8,8 @@ namespace hl {
 float mirror_pitch_error(const MirrorParams& p, float pitch_deg, float road_deg, bool follow_road,
                          float level_offset_deg) {
     if (follow_road) return pitch_deg - road_deg;
-    const float offset = std::isfinite(level_offset_deg)
-                             ? std::clamp(level_offset_deg, -std::fabs(p.level_offset_max_deg), std::fabs(p.level_offset_max_deg))
-                             : 0.0f;
+    const float lim = std::fabs(p.level_offset_max_deg);
+    const float offset = std::isfinite(level_offset_deg) ? std::clamp(level_offset_deg, -lim, lim) : 0.0f;
     return pitch_deg - offset;
 }
 

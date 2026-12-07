@@ -42,7 +42,7 @@ Status is "–" until a test exists or has been run.
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
 | U-ROAD-01 | A step in road grade at steady speed settles to 95% within 1 s (τ = 0.3 s) | FW §2 | Pass (host), 2026-11-22 |
-| U-ROAD-02 | With `follow_road` off, the beam holds gravity level | FW §2 | Pass (host), 2026-11-22 |
+| U-ROAD-02 | With `follow_road` off, the beam holds gravity level plus `level_offset`, plus the aim | FW §2 | Pass (host), 2026-11-22 |
 | U-ROAD-03 | A 10° acceleration lean (1.7 m/s², `K_TILT` correct) moves `road_imu` by under 0.3° | FW §2 | Pass (host), 2026-11-22 |
 | U-ROAD-04 | A gentle 0.15 m/s² acceleration for 8 s moves `road_imu` by under 0.3° | FW §2 | Pass (host), 2026-11-22 |
 | U-ROAD-05 | `a_long` over 1 m/s² or a 0.2 g jolt freezes the follower; it resumes 0.3 s after | FW §2 | Pass (host), 2026-11-22 |
