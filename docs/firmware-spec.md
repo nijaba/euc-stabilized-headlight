@@ -7,7 +7,7 @@
 
 ## 1. Safety invariants (always true)
 
-1. The beam is **never switched fully off by the remote or by heat while the wheel is moving.**
+1. The beam is **never switched fully off by the remote or by heat while the wheel is moving** (`moving`, §13; unknown counts as moving). While moving, neither lowers it below `B_MOVE_MIN` (§13). The one exception is trolley mode (§4), guarded by a cross-check on the accelerometer's own pitch (owner, 2026-12-07).
 2. An obstacle detected by the lidar can **never raise** the beam.
 3. Losing a sensor or the remote falls back to a safe state:
    - lidar → IMU only
@@ -85,7 +85,7 @@ servo_write_deg(trim + mirror * LINKAGE_RATIO);                // ≈ 4:1
 | Step | When | Procedure | Stored |
 |---|---|---|---|
 | A. Mirror trim | Once, at home | Aim at a wall; remote clicks move the hotspot to lamp height | `trim` (servo µs) |
-| B. Level | After mounting | Hold the wheel upright with the **pedals level** (phone level app), hold the button 3 s, keep still 2 s | gravity vector in IMU axes; lidar height `h` (if fitted) |
+| B. Level | After mounting | Hold the wheel upright with the **pedals level** (phone level app), hold the button 3 s, keep still 2 s (its own stillness test, §13) | gravity vector in IMU axes; lidar height `h` (if fitted) |
 | C. Pitch axis | Right after B | LED blinks: rock the wheel forward and back 3 times by the handle | pitch axis = main axis of the gyro motion |
 | D. Aim | At a wall 10 m away, or on the first night ride | Aim mode: remote moves the low-beam cutoff line to about 20 cm below the lamp's height on the wall (about 1.2° down, so it meets the road about 38 m ahead with the head at 0.8 m) | `aim_down` |
 
@@ -96,11 +96,11 @@ servo_write_deg(trim + mirror * LINKAGE_RATIO);                // ≈ 4:1
 
 | Condition | Detection | Action |
 |---|---|---|
-| Picked up / trolley mode | `|pitch − level| > 35°` for > 0.3 s | Beam off at once, mirror parked. Back on when level for 1 s |
-| Crash / wheel on its side | Impact > 4 g **or** roll > 60°, then still | Off; button press to restore |
-| Parked | Gyro RMS ≈ 0 for 2 min (a ridden EUC always wobbles a little) | Dim to 20% |
+| Picked up / trolley mode | `|pitch − level| > 35°` for > 0.3 s, and the accelerometer's own pitch also more than 35° from level with `|acc|` within 0.1 g of 1 g (cross-check, §13), both on every fresh sample of the 0.3 s and with the IMU not lost (§2) | Beam off at once, mirror parked. Back on, ramped, when level for 1 s, or when the IMU is lost: then invariant 3's state (calibrated aim, reduced brightness). The one exception to invariant 1 (owner, 2026-12-07) |
+| Crash / wheel on its side | Impact > 4 g **or** roll > 60°, then `still` (§13) | Off; button press to restore |
+| Parked | `still` (§13) for 2 min (a ridden EUC always wobbles a little) | Dim to 20% |
 | Parked for longer | Same, 10 min | Sleep: IMU wake-on-motion on INT1, ESP32 light sleep. The bank may cut power, which is fine |
-| Moving again | IMU interrupt | Restore the last mode |
+| Moving again | `moving` (§13); from sleep, the IMU interrupt wakes it first | Restore the last mode |
 
 All transitions have hysteresis.
 
@@ -119,7 +119,7 @@ Inputs:
 | Internal > 65 °C | Cap total power |
 
 - Ramp at most 2% per second, with 5 °C hysteresis.
-- Minimum brightness while moving (see invariant 1).
+- Minimum brightness while moving: never below `B_MOVE_MIN` while `moving` (§13, invariant 1).
 - Boost mode (2.1 A) is allowed only below 60 °C and for at most 60 s at a time.
 
 ## 6. Input-voltage handling
@@ -129,6 +129,8 @@ Inputs:
 | ≥ 13 V | Normal |
 | 10–13 V (bank fell back to 12 V or 9 V) | Cap brightness; warn with the ring LED |
 | < 10 V | Flood only at 30%, warn |
+
+- While `moving`, no step lowers brightness below `B_MOVE_MIN` (§13); the lowest step, the flood (low beam) at 30%, is above it. This is a §13 design rule, not part of invariant 1 (owner, 2026-12-07).
 
 ## 7. BLE remote
 
@@ -146,8 +148,8 @@ Inputs:
 | Click | Low ↔ high |
 | Hold | Flash-to-pass (high while held) |
 | Double-click | Low-beam level 50 / 75 / 100% |
-| Hold 3 s, **stationary only** | On / off |
-| Triple-click then hold 2 s, **stationary only** | Start the Wi-Fi calibration page (§11) |
+| Hold 3 s | On: always. Off: **stationary only** (`still`, §13); once the wheel has been `moving` for `T_RETURN`, the light comes back on, ramped (§13) |
+| Triple-click then hold 2 s, **stationary only** (`still`, or step B's test until step B is done; §13) | Start the Wi-Fi calibration page (§11) |
 | Combos (TBD) | Enter trim mode (A) / aim mode (D), boost |
 
 If the remote disconnects, the light keeps its current mode. The button on the head mirrors the remote's actions.
@@ -183,8 +185,8 @@ Two fixed lights aimed 30° outward and 10° down (design §3). Left on D3, righ
 
 - **Inputs:** lean angle (roll about the learned forward axis, from the same gated filter as pitch) and yaw rate (gyro about the learned vertical axis). `now` is passed in.
 - **Side:** the side the wheel turns toward: the sign of the yaw rate, which must agree with the lean direction.
-- **On:** while moving, when |lean| > 8° **or** |yaw rate| > 20°/s for 150 ms.
-- **Off:** when |lean| < 5° **and** |yaw rate| < 12°/s for 400 ms, when stationary or parked, or on any sensor fault.
+- **On:** while moving (`moving`, §13), when |lean| > 8° **or** |yaw rate| > 20°/s for 150 ms.
+- **Off:** when |lean| < 5° **and** |yaw rate| < 12°/s for 400 ms, when `still` (§13) or parked, or on any sensor fault.
 - **Brightness:** 40% at the threshold, rising linearly to 100% at 20° of lean.
 - **Fades:** in over 0.2 s, out over 0.6 s.
 - **Thermal cap:** after 20 s continuously at full power on one side, that side falls to 50% until it has been off for 20 s.
@@ -204,8 +206,8 @@ Options considered:
 | D. Native phone app | An app from the app stores | iPhone and Android | None | High | Store accounts, reviews and upkeep; overkill |
 
 **How B works:**
-- **Starting it:** on the head button, triple-click then hold 2 s, **stationary only**; or a remote combo (TBD, §7). A plain hold is avoided because hold 3 s is already on/off. The head starts a hotspot named `EUC-Light-` plus a random 4-character suffix, with a random WPA2 password generated on first boot and shown in the serial log and on a printed label. No personal data.
-- **It stops** after 10 min idle, or as soon as the wheel moves. The hotspot is never on while riding.
+- **Starting it:** on the head button, triple-click then hold 2 s, **stationary only** (`still`, or step B's test until step B is done; §13); or a remote combo (TBD, §7). A plain hold is avoided because hold 3 s is already on/off. The head starts a hotspot named `EUC-Light-` plus a random 4-character suffix, with a random WPA2 password generated on first boot and shown in the serial log and on a printed label. No personal data.
+- **It stops** after 10 min idle, or when the wheel moves (sustained motion for 3 s, or 10 s during a guided step; §13). The hotspot is never on while riding.
 - **The page,** served from the ESP32's flash:
   - live pitch and roll
   - guided calibration steps A–D with a mirror-trim slider and an aim slider
@@ -213,7 +215,7 @@ Options considered:
   - ride-log download as CSV
   - over-the-air updates possibly later
 - **Fallback:** if the phone or the page fails, every step in §3 still works with the button and the remote, exactly as before.
-- **Safety:** the firmware validates every setting and clamps it to safe ranges. No setting can break a safety invariant (§1); for example, the minimum brightness while moving has a floor.
+- **Safety:** the firmware validates every setting and clamps it to safe ranges. No setting can break a safety invariant (§1); for example, the minimum brightness while moving has a floor (`B_MOVE_MIN`, §13).
 - **Security, from the project rules:**
   - a strict Content Security Policy, with no external scripts or fonts
   - every displayed value escaped
@@ -252,15 +254,16 @@ yaw_beam_right = clamp(turn_yaw_right - spread, -YAW_OUT, 0);
 **Speed source: estimated from the IMU (owner's decision, 2026-11-21).** The head has no speed sensor, and v4's turn steering needs speed too. Of the options (the wheel's speed over BLE, an IMU estimate, a GPS module), the owner chose the IMU estimate: no pairing with each wheel brand, no extra part or weight.
 
 ```c
-// speed estimate, m/s: integrate the longitudinal acceleration, reset when still, correct in steady turns
+// speed estimate, m/s: integrate the longitudinal acceleration, reset when quiet (§13), correct in steady turns
 speed += a_long * dt;                                        // a_long from §2
-if (still_for(0.5f)) { speed = 0; last_fix = now; }          // zero-velocity update (the auto-off "still" test, §4)
+float t_reset = (speed > 10 / 3.6f || slow_reset) ? 3.0f : 0.5f; // longer if it still reads fast, trusted or not, or after boot, wake or an IMU return (§13)
+if (quiet_time >= t_reset) { speed = 0; last_fix = now; have_fix = true; slow_reset = false; }  // zero-velocity update (`quiet_time`, §13)
 if (fabsf(yaw_rate) > 0.15f && fabsf(lean) > 5 && sign(lean) == sign(yaw_rate)) {
     float v_turn = G * tanf(fabsf(lean)) / fabsf(yaw_rate);  // balance in a steady turn: tan(lean) = v·ω / g
-    speed += (v_turn - speed) * dt / 1.0f;  last_fix = now;  // blend toward it over ~1 s
+    speed += (v_turn - speed) * dt / 1.0f;  last_fix = now;  have_fix = true;  // blend toward it over ~1 s
 }
 speed = clamp(speed, 0, 70 / 3.6f);
-bool speed_ok = (now - last_fix) < 60.0f;                    // otherwise: unknown, spread holds at 2.5°
+bool speed_ok = have_fix && (now - last_fix) < 60.0f;       // false at boot; otherwise unknown, spread holds at 2.5°
 ```
 
 - **Why it can work:** drift builds only between corrections. A 0.02 m/s² bias in `a_long` adds ~1.2 m/s (~4 km/h) per minute; every stop resets the estimate, and every steady turn pulls it back to the balance speed.
@@ -268,7 +271,7 @@ bool speed_ok = (now - last_fix) < 60.0f;                    // otherwise: unkno
 - **Turn steering:** in a turn the balance speed is available directly, so the yaw rule doesn't depend on the integrated estimate.
 - **Speed tests:**
   - U-SPD-01: integrating a known acceleration profile gives the right speed.
-  - U-SPD-02: the estimate resets to 0 when the wheel is still for 0.5 s.
+  - U-SPD-02: the estimate resets to 0 after 0.5 s of `quiet` (§13), or 3 s while it reads above 10 km/h or `slow_reset` is set.
   - U-SPD-03: in a steady turn it converges to g·tan(lean) ÷ yaw rate within about 1 s.
   - U-SPD-04: after 60 s without a correction it reports unknown.
   - R-SPD-01: on a 10-minute mixed ride, the estimate stays within ±5 km/h of the wheel's own speed (from its app) whenever it reports a value.
@@ -280,3 +283,84 @@ bool speed_ok = (now - last_fix) < 60.0f;                    // otherwise: unkno
 - B-OPT-09: measured high-beam width and centre intensity at 0°, 2.5° and 5° of spread.
 - R-HB-01: on a dark road at 15, 25 and 40 km/h, the rider prefers the spread to a fixed narrow high beam.
 
+
+## 13. Moving or still (2026-12-06; owner's decisions 2026-12-07, thresholds provisional)
+
+Invariant 1, the stationary-only holds (§7), the brightness floor (§5, §6, §11), the calibration hotspot (§11) and the parked states (§4) all ask one question: is the wheel moving? They all use the one predicate defined here, `moving`. Three places add a test of their own, each stated below: calibration step B, the page gesture before step B has been done, and the hotspot's stop rule.
+
+**The default is moving.** `still` must be earned from the sensors; anything unknown counts as moving: the first 5 s after boot, wake or the IMU's return (`T_HOLD`), the IMU lost (§2, which counts a run of identical samples as lost), or the speed estimate unknown (§12). A wrong "moving" only means the rider can't switch the light off or start the calibration page until the wheel settles. A wrong "still" could let the remote or heat put the light out at speed.
+
+**What it can and can't see.** An IMU measures rotation and acceleration, not speed, so a perfectly smooth ride at constant speed would look like rest. The predicate relies on a ridden EUC never being smooth: the wheel balances continuously and the road shakes the head. That has to be shown with ride logs (R-MOV-01) before the thresholds are fixed. Two things limit the harm if it's ever wrong: `still` must hold for seconds before anything uses it, and everything `still` allows is either a deliberate multi-second gesture (§7), a dim to 20% after 2 min, or sleep after 10 min.
+
+**Inputs** (all passed in with `now`; the module reads no hardware):
+- each new raw IMU sample, flagged when it is a reused one (§2 reuses the last sample after a failed read);
+- the gyro bias, in °/s (below);
+- the IMU-lost flag (§2) and the speed estimate's `speed_ok` and `speed` (§12).
+
+Pitch is not an input: a wheel parked against a wall at 20° is still, and a wheel being pushed is caught by its motion. Trolley mode and picking up are handled by §4 (the exception to invariant 1, decision 1 below).
+
+**Dead data counts as lost.** A sensor that keeps answering with the same numbers would look perfectly quiet. §2 already treats a run of identical samples as failed reads and trips the IMU-lost flag after 5 failed reads in a row, so §13 needs no frozen test of its own; it uses §2's lost flag. Reused samples (§2 reuses the last good sample after a failed read) are not fed into the RMS signals, `gyro_spread` or its 1 s mean, or step B's spread, and `quiet` is false while the IMU is lost, so dead data can't reset the speed. The IMU returns when §2's lost flag clears (after its steady recovery run). Then the filters and `T_HOLD` (`since_start`, the time since boot, wake or that return) restart as at boot. The speed estimate is not zeroed: it keeps its last value with `speed_ok` false, and `slow_reset` is set, so the next reset needs 3 s of quiet whatever the estimate reads (§12), and a glitch at speed can't shortcut it.
+
+**Signals:**
+- `gyro_rms`: square root of an exponential mean of `|gyro − bias|²`, time constant `TAU_RMS`. All three axes, so the side-to-side wobble of a rider balancing in place counts as well as pitch. It is not taken about a running mean, because a steady turn at constant yaw rate would then read quiet.
+- `acc_rms`: the same over `|acc − acc_slow|²`, where `acc_slow` is the accelerometer vector averaged with a 2 s time constant. This removes gravity in any orientation, so a wheel parked at an angle reads quiet.
+- `gyro_kick` = `|gyro − bias|` and `acc_kick` = `| |acc| − 1 g |`, per sample.
+- All filters are set as time constants, not per-step gains, so they behave the same at any loop rate (as `TAU_ACC`, §2). At boot, on wake and when the IMU returns, `acc_slow` starts at the first sample and both RMS signals start at twice the move thresholds, so they must decay before anything reads quiet.
+
+**Gyro bias.** It comes from calibration step B (§3), which uses its own test: the gyro's spread about its own mean over the 2 s (each axis's standard deviation below 0.5 °/s, the accelerometer's below 0.01 g), with the IMU not lost, and reused samples left out. That test doesn't depend on the bias, so a large uncalibrated offset can't block the calibration that removes it. Before step B the bias is zero; a large offset then only keeps the wheel `moving`. While parked (`still` for over 2 min), the bias may follow the gyro's mean with a 60 s time constant, to track temperature drift. It stays within ±5 °/s of step B's value and is kept in RAM only; NVS keeps step B's value.
+
+**Rule**, evaluated once per loop step, in this order: §13 signals, then §12's speed update, then §13's state.
+
+```c
+bool quiet = gyro_rms < G_QUIET && acc_rms < A_QUIET && !kick      // kick: gyro_kick > G_KICK || acc_kick > A_KICK,
+           && !imu_lost;                                         //   except while the head-button latch is set (below)
+quiet_time = quiet ? quiet_time + dt : 0;            // raw: used by §12's speed reset
+// §12 runs here: speed = 0 when quiet_time >= 0.5 s, or 3 s if speed > 10 km/h (known or not) or slow_reset
+bool trust = !imu_lost && speed_ok && speed < V_STILL && since_start >= T_HOLD;
+still_time = (quiet && trust) ? still_time + dt : 0; // gated: used only here
+if (state == STILL && (kick || gyro_rms > G_MOVE || acc_rms > A_MOVE || !trust)) state = MOVING;
+else if (state == MOVING && still_time >= T_STILL)                                state = STILL;
+bool moving = (state != STILL);                      // boots and wakes in MOVING; speed = 0, speed_ok false, slow_reset set
+```
+
+| Setting | Provisional | Notes |
+|---|---|---|
+| `TAU_RMS` | 0.5 s | Long enough to smooth one wobble, short enough to react |
+| `G_QUIET` / `G_MOVE` | 2 °/s / 4 °/s | Enter still below the first, leave above the second: a 2× band against chatter. **Ride data** |
+| `A_QUIET` / `A_MOVE` | 0.02 g / 0.04 g | Same 2× band. **Ride data** |
+| `G_KICK` / `A_KICK` | 15 °/s / 0.15 g | One sample above either leaves `still` within one loop step (5 ms) and restarts both timers. **Ride data** |
+| `T_STILL` | 2 s | Quiet, with the speed trusted, this long before `still` |
+| `V_STILL` | 2 km/h | The speed estimate must be known and below this |
+| `T_HOLD` | 5 s | No `still` this soon after boot, wake or the IMU's return |
+| `T_RETURN` | 3 s | `moving` this long before a light switched off or dimmed below `B_MOVE_MIN` comes back on (decision 3). Long enough that a short nudge of a parked wheel doesn't turn it on: one kick leaves `still`, and getting back takes at least `T_STILL` plus the filters' decay. **Ride data** (R-MOV-01, B-MOV-01) |
+
+- **Leaving still is immediate; entering it takes time.** Moving is the safe side, so there is no delay going back to it. From a stop, `still` comes about 2.5 s after the wheel goes quiet (0.5 s to the speed reset, then `T_STILL`; 2 s if the estimate is already trusted and reads below 2 km/h), and the quiet itself takes a few seconds after the last movement while the filters decay: expect about 5–8 s in all.
+- **The speed estimate is a weak cross-check, not a second sensor.** Its zero comes from the same `quiet` signal, so on its own it proves nothing. What it adds: if the integrator still reads above 10 km/h when the IMU goes quiet, the reset needs 3 s of quiet instead of 0.5 s, whether or not the estimate is still trusted (`speed_ok` lapses after 60 s on a straight, which is just where a false quiet is most likely). So a short false quiet at speed neither zeroes the speed (which would also spread the high beam wide, §12) nor leads to `still`. A real stop brakes the estimate down first, so it resets quickly. After boot, wake or an IMU return, nothing is known about the speed, so `slow_reset` asks for 3 s of quiet for the first reset; `T_HOLD` already delays `still` that long. `slow_reset` clears only at a reset, so after riding off straight from boot the first stop also takes 3 s: slower, on the safe side.
+- **In the hysteresis band** (between the quiet and move thresholds) nothing resets the speed, so after 60 s `speed_ok` lapses and the state returns to `moving`. That's on the safe side, and it restarts the parked count.
+- **The IMU lost:** `moving` is true, so the light can't be switched off from the remote until the IMU returns. Switching on still works (below). The rider can always unplug the cable.
+- **Wake from sleep** (§4): the state starts in `MOVING`, the filters restart as at boot, and the speed estimate restarts at 0 with `speed_ok` false and `slow_reset` set, rather than integrating across the long sleep step. Boot does the same, so a cable plugged in at speed gets the 3 s reset too.
+- **Sleep's wake threshold:** at ±32 g one step of the wake-on-motion threshold is coarse, so a gentle ride-off might not wake the head. Before sleeping, the IMU switches to ±4 g for the wake interrupt, and back to ±32 g on waking (B-SLP-01).
+- **Head-button latch:** pressing the head's own button jolts the head. While the head button is pressed, and for 200 ms after each release, kicks are ignored: they neither leave `still` nor restart the timers. The RMS thresholds still apply. The latch lasts at most 3.5 s per press (the longest gesture), the 200 ms after release included, and at most 4 s in any 10 s, so a stuck, shorted or chattering button can't disable kick detection. A triple-click and hold uses most of that, so a retry within 10 s of a triple-click or a hold-3 s off may be cancelled by its own jolts: wait 10 s and try again. The remote has no latch, since it doesn't touch the head.
+
+**What uses it:**
+
+| User | Rule |
+|---|---|
+| Invariant 1 (§1) | While `moving`, neither the remote nor heat lowers the beam below `B_MOVE_MIN`, and neither switches it off. Exception: trolley mode (decision 1). The IMU-lost "reduced brightness" (invariant 3) is at or above `B_MOVE_MIN` |
+| Brightness floor (§5, §6, §11) | While `moving`, nothing lowers brightness below `B_MOVE_MIN`, whatever the derating table, voltage table or calibration page asks. If it is below the floor when `moving` begins (switched off or dimmed while `still`), it never decreases; once `moving` has held for `T_RETURN` it comes back on, ramped at the rate limit (invariant 4): a light switched off returns to the mode it had before, and a dimmed one rises to `B_MOVE_MIN` (decision 3). Crash-off and trolley mode keep their own rules (§4). `B_MOVE_MIN` (provisional): the low beam at 10% of its full current. §5's 10% failsafe must leave the low beam at or above it, so the two never conflict |
+| Hold 3 s on/off (§7) | Switching **on** is always accepted. Switching **off** needs `still` from the first press to the end of the hold; otherwise it is cancelled. The head-button latch (above) keeps the press itself from breaking `still` |
+| Triple-click then hold 2 s (§7, §11) | Same as switching off. Until step B has been done once, step B's own stillness test replaces `still` here, applied to the last 1.5 s of the 2 s hold (after the clicks' jolts), at least `T_HOLD` after boot, wake or the IMU's return, and with the IMU not lost (the speed is not required: it can't be trusted before the bias is known). So a large uncalibrated gyro offset can't lock the rider out of the page that calibrates it |
+| Calibration hotspot (§11) | Starts with the gesture above. Stops once `gyro_rms` or `acc_rms` has stayed above its move threshold, or the IMU has been lost, for 3 s, counted from the hotspot's start at the earliest (kicks alone don't count), so a click, a servo moving under a slider or a brief touch doesn't drop it, but riding off does. While a guided step B, C or D runs from the page (the wheel held, rocked or aimed by hand), that time is 10 s instead: still short of a ride, which never stays below the move thresholds. Motion and a lost IMU feed one counter. A guided step starts only after the RMS has stayed below the move thresholds for 1 s (and the counter is zero), and the counter restarts when the step ends, so the longest a hotspot can stay up while riding off is 13 s. Until step B has been done, the bias is unknown, so the gyro part of this rule uses `gyro_spread` instead of `gyro_rms`: the RMS, with the same `TAU_RMS`, of the gyro vector minus its own 1 s mean, against `G_MOVE`. The 1 s mean is exponential (τ = 1 s) and starts at the first sample, like `acc_slow`; `gyro_spread` starts at 2× `G_MOVE`, like the RMS signals; both restart at boot, wake and the IMU's return. A large offset then doesn't drop the hotspot before step B can run. A steady turn reads low on `gyro_spread`, so riding off before step B relies on `acc_rms` and on the turn's changes; R-MOV-01 logs `gyro_spread` to check it |
+| Calibration step B (§3) | Its own stillness test, above (it learns the bias that `still` needs) |
+| Parked and sleep (§4) | `still` continuously for 2 min dims to 20%; 10 min sleeps. `moving` restores the last mode |
+| Speed reset (§12) | `quiet_time` (raw quiet, not `still`) reaching 0.5 s, or 3 s above 10 km/h or while `slow_reset` is set (after boot, wake or an IMU return) |
+| Cornering lights, v3 (§10) | "While moving" and "when stationary" mean `moving` and `still` |
+
+**Owner's decisions (2026-12-07):**
+1. **Trolley mode is the one exception to invariant 1.** §4 turns the beam off when the pitch is more than 35° from level for 0.3 s, even while the wheel is pushed or carried, which is `moving`. It does so only if the accelerometer's own pitch is also more than 35° from level with `|acc|` within 0.1 g of 1 g, so a filter error at speed can't trigger it. The cross-check holds on every fresh sample of the 0.3 s, and needs the IMU not lost; if the IMU is lost while the beam is off in trolley mode, it comes back on, ramped, in invariant 3's state (owner, 2026-12-07). Riding can't reach 35° (the wheel pitches ±10°, §2), the rider is walking, and a beam at that angle shines into the sky or at the rider's feet.
+2. **Stopped at a light counts as moving.** A rider balancing at a stop most likely stays `moving` (the wobble is above `G_QUIET`), so the light can't be switched off there: they must step off. Being seen at a stop is good. Ride data will show whether a foot-down stop reaches `still`.
+3. **Riding off with the light off: it comes back on.** Once `moving` has held for `T_RETURN` (3 s, provisional), a light switched off (or dimmed below `B_MOVE_MIN`) while `still` comes back on, ramped at the rate limit, as the brightness-floor row above says. The head has no other way to tell daytime riding from a forgotten switch. Crash-off (§4: off until a button press) and trolley mode (back on when level for 1 s) keep their own rules, and waking from sleep restores the last mode.
+4. **Invariant 1 names the remote and heat only,** as before; low input voltage is not added to it. The brightness floor above still covers the §6 voltage table, which never switches the beam off.
+5. **The thresholds are provisional:** the settings table (with `T_RETURN`), `B_MOVE_MIN` and the head-button kick tolerance stand until R-MOV-01's logs and B-MOV-01 confirm or change them.
+
+**Tests:** U-MOV-01 to U-MOV-11, B-MOV-01 and R-MOV-01 in the test plan. U-SAFE-01, U-OFF-01, U-REM-02, U-CFG-02, U-CFG-04, U-OFF-02, U-OFF-03 and U-SPD-02 use `moving`, `still` and `quiet` from here.
