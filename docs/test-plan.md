@@ -101,6 +101,7 @@ Status is "–" until a test exists or has been run.
 | U-OFF-03 | `still` (FW §13) for 2 min dims to 20%; for 10 min goes to sleep; any return to `moving` restarts the count | FW §4, §13 | – |
 | U-OFF-04 | `moving` (FW §13) restores the last mode from the dim; from sleep, the motion interrupt wakes the head first | FW §4, §13 | – |
 | U-OFF-05 | Inputs held at each threshold don't make the state chatter (hysteresis) | FW §4 | – |
+| U-OFF-07 | While `still` (FW §13), the accelerometer's pitch more than 10° from level, forward or back (with `|acc|` within 0.1 g of 1 g and the IMU not lost), for 5 s fades the beam and cornering lights off at the rate limit and then parks the mirror; before calibration steps B and C the rule never fires; `moving` during the fade stops it and the brightness holds, never decreasing, and after `T_RETURN` the previous mode returns, not `B_MOVE_MIN`; `still` and tilted again before `T_RETURN` holds the brightness and resumes the fade only after a fresh 5 s; `still` and not tilted again restores the previous mode, ramped; at 9° it stays on; a tilt held under 5 s doesn't, and a dip under 10° restarts the count; after a completed fade, `moving` for `T_RETURN`, or `still` and not tilted, brings it back on in the previous mode, ramped; after a crash (U-OFF-02) the crash rule applies instead; never while `moving` | FW §4, §13 | – |
 
 ### Moving or still
 
@@ -309,7 +310,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 | R-ROAD-02 | `K_TILT` learned on flat ground; then hard acceleration and a hard stop | Learned value within 20% of a hand measurement; cutoff stays between 30 and 50 m throughout | – |
 | R-OFF-01 | Trolley mode and picking the wheel up | Beam goes off and comes back on | – |
 | R-OFF-02 | Parking for 2 and 10 min | Dims, then sleeps; wakes when moved | – |
-| R-MOV-01 | `moving` and its inputs (with `gyro_spread`) logged over a mixed ride: smooth straights at 10–40 km/h, slow riding on a smooth indoor floor, stops at lights (balancing and foot down), pushing in trolley mode, parked | Never `still` while the wheel turns; `gyro_rms` and `acc_rms` while riding stay at least 2× above `G_MOVE` and `A_MOVE`; parked reaches `still` within 10 s. Results set the §13 thresholds and `T_RETURN` | – |
+| R-MOV-01 | `moving` and its inputs (with `gyro_spread`) logged over a mixed ride: smooth straights at 10–40 km/h, slow riding on a smooth indoor floor, stops at lights (balancing and foot down), pushing in trolley mode, parked level and parked tilted (on its stand, against a wall) | Never `still` while the wheel turns; `gyro_rms` and `acc_rms` while riding stay at least 2× above `G_MOVE` and `A_MOVE`; parked reaches `still` within 10 s. Results set the §13 thresholds and `T_RETURN` | – |
 | R-THM-01 | Hour-long ride at night | Heatsink and internal temperatures stay below derating thresholds in normal mode | – |
 | R-RUN-01 | Runtime on a 20 Ah bank in normal mode | ≥ 2 h | – |
 | R-CRN-01 | Night ride through left and right turns and roundabouts | Inside of each turn lit; no flicker or false triggers on straights | – |
