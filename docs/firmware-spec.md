@@ -14,8 +14,8 @@
    - IMU → fixed mirror at the calibrated aim, reduced brightness
    - remote → keep the current mode
 4. All brightness changes are rate-limited, so there are no visible steps or flicker. Exception (owner, 2026-12-07): the off transitions of trolley mode and crash are immediate (§4, LED output in off and sleep).
-5. If the MCU dies, the BuckBlock DIM inputs float and the light runs at full current (hardware failsafe).
-   - Owner's decision (2026-12-06, provisional; design §7 "LED failsafe and DIM states"): an analog thermal foldback bounds the heat in that state without the firmware. Proposed new wording, **needing the owner's explicit OK** before it replaces the line above: "If the MCU dies, the BuckBlock DIM inputs float and the light runs at full current, folding back smoothly above about 68 °C to a fixed floor, never off (hardware failsafe)."
+5. If the MCU dies, the BuckBlock DIM inputs float and the light runs at full current, folding back smoothly above about 68 °C to a fixed floor, never off (hardware failsafe).
+   - Wording approved by the owner on 2026-12-07 (design §7 "LED failsafe and DIM states": an analog thermal foldback, provisional until the phase 3 bench measurements).
 6. The cornering lights only add light. They never dim or move the main beam, and any fault turns them off.
 
 ## 2. Control loop (200–400 Hz)

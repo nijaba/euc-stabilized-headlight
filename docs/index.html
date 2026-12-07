@@ -370,7 +370,7 @@ footer p { margin: 0 0 8px; max-width: 80ch; }
       <div class="part"><div class="role">Sensor</div><div class="name">LSM6DSO32 IMU</div><p>6-axis, ±32 g, so crash detection doesn't saturate.</p></div>
       <div class="part"><div class="role">Look-ahead</div><div class="name">Benewake TFS20-L lidar</div><p>A 1.35 g sensor low in the nose that measures the road slope ahead. Optional: everything works without it.</p></div>
       <div class="part"><div class="role">Light</div><div class="name">4 × Cree XP-L HI</div><p>Two behind FILIPPA cutoff optics, two behind Carclo spots.</p></div>
-      <div class="part"><div class="role">Drivers</div><div class="name">2 × BuckBlock 2.1 A</div><p>Run at full current if the MCU dies: the light stays on.</p></div>
+      <div class="part"><div class="role">Drivers</div><div class="name">2 × BuckBlock 2.1 A</div><p>Run at full current if the MCU dies, folding back smoothly above about 68 °C to a fixed floor: the light stays on.</p></div>
       <div class="part"><div class="role">Steering</div><div class="name">4 × 5 g servos, 2 mirrors</div><p>Front-surface glass on printed two-axis gimbals.</p></div>
       <div class="part"><div class="role">Housing</div><div class="name">ASA + thermoformed PC</div><p>Printed body, clear wraparound sides, aluminium heatsink floors.</p></div>
       <div class="part"><div class="role">Remote</div><div class="name">XIAO nRF52840, 2 buttons</div><p>On the wrist: low/high, flash, brightness. A BLE shutter ring also works.</p></div>
@@ -390,7 +390,7 @@ footer p { margin: 0 0 8px; max-width: 80ch; }
       <li><span class="n">2</span><span><b>The lidar can only lower the beam.</b> An obstacle it detects can never raise it.</span></li>
       <li><span class="n">3</span><span><b>Failures fall back safely.</b> Lidar lost: IMU only. IMU lost: mirrors fixed at the calibrated aim, reduced brightness. Remote lost: keep the current mode.</span></li>
       <li><span class="n">4</span><span><b>No flicker or steps.</b> Every brightness change is rate-limited.</span></li>
-      <li><span class="n">5</span><span><b>Hardware failsafe.</b> If the microcontroller dies, the drivers run at full current.</span></li>
+      <li><span class="n">5</span><span><b>Hardware failsafe.</b> If the microcontroller dies, the drivers run at full current, folding back smoothly above about 68 °C to a fixed floor, never off.</span></li>
     </ul>
   </div>
 </section>
