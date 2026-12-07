@@ -15,7 +15,7 @@
    - remote → keep the current mode
 4. All brightness changes are rate-limited, so there are no visible steps or flicker.
 5. If the MCU dies, the BuckBlock DIM inputs float and the light runs at full current (hardware failsafe).
-   - Owner's decision (2026-12-06, provisional; design §7 "LED failsafe and DIM states"): an analog thermal foldback bounds the heat in that state without the firmware. Proposed new wording, **needing the owner's explicit OK** before it replaces the line above: "If the MCU dies, the BuckBlock DIM inputs float and the light runs at full current, folding back smoothly above about 62–68 °C (the band the owner sets) to a fixed floor, never off (hardware failsafe)."
+   - Owner's decision (2026-12-06, provisional; design §7 "LED failsafe and DIM states"): an analog thermal foldback bounds the heat in that state without the firmware. Proposed new wording, **needing the owner's explicit OK** before it replaces the line above: "If the MCU dies, the BuckBlock DIM inputs float and the light runs at full current, folding back smoothly above about 68 °C to a fixed floor, never off (hardware failsafe)."
 6. The cornering lights only add light. They never dim or move the main beam, and any fault turns them off.
 
 ## 2. Control loop (200–400 Hz)
@@ -137,7 +137,7 @@ Inputs:
 | > 90 °C or NTC open/short | 10% failsafe |
 | Internal > 65 °C | Cap total power |
 
-The first ramp was steepened on 2026-12-06 to reach 40% by 68 °C, where the hardware foldback starts with the 68–80 °C band (design §7, LED failsafe and DIM states). This table is written for that band: if the owner picks the recommended 62–74 °C band, the hardware starts lowering working firmware's level from about 70 °C and reaches the floor by 74 °C, so the 68–80 °C row then holds only until the band takes over; the ramp's end and the rows above it are revisited with the band's choice. With working firmware the heatsinks rarely reach the band; the 80 °C and 90 °C rows stay as a backstop. Inside the foldback band the hardware can take a channel below the firmware's 40% hold, reaching its floor, below the 25% row, by the top of the band; never off.
+The first ramp was steepened on 2026-12-06 to reach 40% by 68 °C, where the hardware foldback starts with the 68–80 °C band (design §7, LED failsafe and DIM states; band chosen by the owner on 2026-12-07). With working firmware the heatsinks rarely reach the band; the 80 °C and 90 °C rows stay as a backstop. Inside the foldback band the hardware can take a channel below the firmware's 40% hold, reaching its floor, below the 25% row, by the top of the band; never off.
 
 - Ramp at most 2% per second, with 5 °C hysteresis.
 - Minimum brightness while moving: never below `B_MOVE_MIN` while `moving` (§13, invariant 1).
