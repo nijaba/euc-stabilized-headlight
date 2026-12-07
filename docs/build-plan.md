@@ -73,7 +73,7 @@ Dropped with layout v4 (2026-11-21), kept in the test plan for v3: toe-out wedge
 ## Phase 5: Firmware features
 
 - [ ] Calibration A–D, saved in NVS (U-CAL)
-- [ ] `moving` predicate (firmware-spec §13), after the owner confirms its thresholds and open choices; auto-off, the remote holds, derating's floor and the calibration page all use it (U-MOV)
+- [ ] `moving` predicate (firmware-spec §13), owner's decisions recorded 2026-12-07, thresholds provisional until R-MOV-01; auto-off, the remote holds, derating's floor and the calibration page all use it (U-MOV)
 - [ ] Auto-off state machine and sleep (U-OFF, B-SLP-01)
 - [ ] Thermal derating and boost limits (U-THM)
 - [ ] Input-voltage handling (U-VIN)

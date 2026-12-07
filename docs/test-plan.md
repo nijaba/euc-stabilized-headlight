@@ -95,7 +95,7 @@ Status is "–" until a test exists or has been run.
 
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
-| U-OFF-01 | Pitch more than 35° from level for over 0.3 s turns the beam off and parks the mirror; level for 1 s turns it back on | FW §4 | – |
+| U-OFF-01 | Pitch more than 35° from level for over 0.3 s, with the accelerometer's own pitch also beyond 35° and `|acc|` within 0.1 g of 1 g, turns the beam off and parks the mirror, while `moving` too; filter pitch beyond 35° without that agreement leaves the beam on; level for 1 s turns it back on | FW §4, §13 | – |
 | U-OFF-02 | An impact over 4 g or roll over 60°, then `still` (FW §13), turns the beam off until a button press | FW §4, §13 | – |
 | U-OFF-03 | `still` (FW §13) for 2 min dims to 20%; for 10 min goes to sleep; any return to `moving` restarts the count | FW §4, §13 | – |
 | U-OFF-04 | `moving` (FW §13) restores the last mode from the dim; from sleep, the motion interrupt wakes the head first | FW §4, §13 | – |
@@ -115,6 +115,7 @@ Status is "–" until a test exists or has been run.
 | U-MOV-08 | With the speed estimate reading 40 km/h, trusted or not, the reset needs 3 s of quiet; at 5 km/h it needs 0.5 s; a parked wheel still reaches `still` (§12 and §13 run together) | FW §12, §13 | – |
 | U-MOV-09 | With a 3 °/s gyro offset: no `still` before step B, but the page gesture is accepted through step B's own test over the hold's last 1.5 s (clicks before it ignored), with the speed unknown, and refused with frozen data or within 5 s of boot; with a 6 °/s offset the gesture is accepted and the hotspot isn't dropped before step B; step B learns the bias; `still` is reached afterwards; the parked bias update stays within ±5 °/s of step B's value | FW §3, §13 | – |
 | U-MOV-10 | Recorded or synthetic riding signals (straight at 10–40 km/h with the speed unknown, a steady turn) stay `moving` | FW §13 | – |
+| U-MOV-11 | A light switched off while `still` comes back on in its previous mode once `moving` has held for 3 s, and one dimmed below `B_MOVE_MIN` rises to it, both ramped at the rate limit; under 3 s of `moving` the brightness stays as it was; crash-off and trolley mode keep their own restore rules | FW §13 | – |
 
 ### Thermal derating
 
@@ -179,7 +180,7 @@ These run long randomised input sequences against the whole control and state lo
 
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
-| U-SAFE-01 | While `moving` (FW §13), including with the IMU lost or frozen or the speed unknown, no remote input, head-button input, temperature or input voltage lowers brightness below `B_MOVE_MIN`; if it was below at the start of `moving`, it never decreases. Only trolley mode may switch off (if the owner confirms the exception); a crash-off, which needs `still`, may stay off | FW §1.1, §13 | – |
+| U-SAFE-01 | While `moving` (FW §13), including with the IMU lost or frozen or the speed unknown, no remote input, head-button input, temperature or input voltage lowers brightness below `B_MOVE_MIN`; if it was below at the start of `moving`, it never decreases until it comes back on (U-MOV-11). Only trolley mode may switch off (U-OFF-01); a crash-off, which needs `still`, may stay off | FW §1.1, §13 | – |
 | U-SAFE-02 | No lidar input raises the beam above where the IMU alone would put it | FW §1.2 | – |
 | U-SAFE-03 | Losing the lidar falls back to IMU only; losing the IMU fixes the mirror at the calibrated aim with reduced brightness; losing the remote keeps the mode | FW §1.3 | – |
 | U-SAFE-04 | No brightness change, from any cause, steps faster than the rate limit | FW §1.4 | – |

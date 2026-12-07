@@ -386,7 +386,7 @@ footer p { margin: 0 0 8px; max-width: 80ch; }
       <p class="intro">These invariants are written into the firmware spec, and each one has tests. Calibration and settings go through a page served over the head's own Wi-Fi, which switches off as soon as the wheel moves, and every setting is clamped to a safe range.</p>
     </div>
     <ul class="rules">
-      <li><span class="n">1</span><span><b>Never dark while moving.</b> Neither the remote nor heat can switch the beam fully off while the wheel is moving.</span></li>
+      <li><span class="n">1</span><span><b>Never dark while moving.</b> Neither the remote nor heat can switch the beam fully off while the wheel is moving. The one exception is trolley mode, when the wheel is pushed with the head pointing up or down.</span></li>
       <li><span class="n">2</span><span><b>The lidar can only lower the beam.</b> An obstacle it detects can never raise it.</span></li>
       <li><span class="n">3</span><span><b>Failures fall back safely.</b> Lidar lost: IMU only. IMU lost: mirrors fixed at the calibrated aim, reduced brightness. Remote lost: keep the current mode.</span></li>
       <li><span class="n">4</span><span><b>No flicker or steps.</b> Every brightness change is rate-limited.</span></li>
