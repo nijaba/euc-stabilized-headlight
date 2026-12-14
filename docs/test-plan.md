@@ -77,6 +77,7 @@ Status is "–" until a test exists or has been run.
 |---|---|---|---|
 | U-SRV-01 | Servo angle maps linearly to a 500–2500 µs pulse over 0–180° and is clamped | FW §2 | Pass (host), 2026-11-22 |
 | U-SRV-02 | The pulse converts to LEDC duty counts at the frame rate and resolution (50 Hz and 200 Hz, 14 bit), never past a full frame | FW §2 | Pass (host), 2026-11-22 |
+| U-SRV-03 | A servo whose pin fails to attach is never written afterwards, and the other servos are still attached; start-up gets each servo's result (the real `src/servo_out.cpp` against fake LEDC calls) | FW §2 | Pass (host), 2026-12-12 |
 
 ### Telemetry
 

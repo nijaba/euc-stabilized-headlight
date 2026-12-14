@@ -37,7 +37,13 @@ constexpr uint32_t kLoopUs = 1000000UL / board::kLoopHz;
 constexpr uint32_t kReportEvery = board::kLoopHz / board::kTelemetryHz;
 
 Lsm6dso32 imu;
-ServoOut servo_lp, servo_ly, servo_rp, servo_ry;
+constexpr int kServoCount = 4;
+ServoOut servos[kServoCount];   // left pitch, left yaw, right pitch, right yaw
+ServoOut& servo_lp = servos[0];
+ServoOut& servo_ly = servos[1];
+ServoOut& servo_rp = servos[2];
+ServoOut& servo_ry = servos[3];
+const char* const kServoNames[kServoCount] = {"left pitch", "left yaw", "right pitch", "right yaw"};
 hl::PitchFilter filter;
 hl::RoadFollow road;
 hl::ImuWatch watch;
@@ -72,10 +78,11 @@ void drive_mirrors(float mirror_deg, float& servo_l, float& servo_r) {
 void setup() {
     Serial.begin(115200);
 
-    const bool servos_ok = servo_lp.begin(board::kServoLeftPitch, kServoParams) &&
-                           servo_ly.begin(board::kServoLeftYaw, kServoParams) &&
-                           servo_rp.begin(board::kServoRightPitch, kServoParams) &&
-                           servo_ry.begin(board::kServoRightYaw, kServoParams);
+    // Attach all four whatever happens to one of them, and say which failed (U-SRV-03).
+    const int servo_pins[kServoCount] = {board::kServoLeftPitch, board::kServoLeftYaw,
+                                         board::kServoRightPitch, board::kServoRightYaw};
+    bool servo_ok[kServoCount];
+    const bool servos_ok = servo_begin_all(servos, servo_pins, kServoCount, kServoParams, servo_ok);
     servo_ly.write_deg(board::kTrimDeg);
     servo_ry.write_deg(board::kTrimDeg);
 
@@ -86,6 +93,9 @@ void setup() {
     Serial.printf("headlight: Arduino-ESP32 %d.%d.%d, servos %s, IMU %s\n", ESP_ARDUINO_VERSION_MAJOR,
                   ESP_ARDUINO_VERSION_MINOR, ESP_ARDUINO_VERSION_PATCH, servos_ok ? "ok" : "FAILED",
                   imu_ok ? "ok" : "NOT FOUND, retrying");
+    for (int i = 0; i < kServoCount; ++i)
+        if (!servo_ok[i])
+            Serial.printf("headlight: %s servo (GPIO %d) did not attach\n", kServoNames[i], servo_pins[i]);
     next_us = micros();
 }
 

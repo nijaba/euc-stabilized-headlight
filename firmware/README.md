@@ -42,11 +42,11 @@ Wire the IMU to D4/D5 (STEMMA QT), the left pitch servo to D10 and the left yaw 
 
 ```
 platformio.ini            environments: native (host tests), xiao_esp32s3 (board)
-src/                      board code (Arduino); not built on the host
+src/                      board code (Arduino); only servo_out is built on the host
   main.cpp                200 Hz loop: IMU -> filter -> hill follower -> mirror servos, telemetry
   board.h                 pins (design §7) and bench defaults until calibration
   imu_lsm6dso32.*         LSM6DSO32 over I2C: configure, burst-read one sample
-  servo_out.*             servo PWM on LEDC
+  servo_out.*             servo PWM on LEDC (also built on the host by test_servo_out)
 lib/headlight_core/src/   pure logic: no Arduino, no clock, no hardware I/O
   pitch_filter.*          gated complementary pitch filter (spec §2)
   road_follow.*           hill follower: road grade from the IMU (spec §2)
@@ -61,7 +61,8 @@ test/
   test_road/              U-ROAD
   test_mirror/            U-MIR
   test_imu/               U-IMU
-  test_servo/             U-SRV
+  test_servo/             U-SRV-01, U-SRV-02
+  test_servo_out/         U-SRV-03: src/servo_out.cpp against fake LEDC calls
   test_telemetry/         U-TEL
   test_plan/              U-PLAN-01: tests and test plan agree
 ```
