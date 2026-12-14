@@ -40,15 +40,17 @@ void test_U_ROAD_01_grade_step_settles_to_95_percent_within_1_s() {
     TEST_ASSERT_TRUE(r.road_imu_deg <= grade + 1e-3f);
 }
 
-void test_U_ROAD_02_follow_road_off_holds_gravity_level() {
+void test_U_ROAD_02_follow_road_off_holds_level_offset_plus_aim() {
     MirrorParams mp;
-    const float aim_down = -1.2f, level_offset = 0.0f;
-    for (float road = -6.0f; road <= 6.0f; road += 3.0f) {
-        for (float pitch = -10.0f; pitch <= 10.0f; pitch += 2.5f) {
-            const float err = mirror_pitch_error(pitch, road, false, level_offset);
-            const float mirror = mirror_command(mp, err, aim_down);
-            const float beam = pitch + 2.0f * mirror;   // the mirror doubles its angle
-            TEST_ASSERT_FLOAT_WITHIN(1e-4f, level_offset + aim_down, beam);
+    const float aim = -1.2f;
+    for (float level_offset : {0.0f, 1.0f}) {
+        for (float road = -6.0f; road <= 6.0f; road += 3.0f) {
+            for (float pitch = -10.0f; pitch <= 10.0f; pitch += 2.5f) {
+                const float err = mirror_pitch_error(mp, pitch, road, false, level_offset);
+                const float mirror = mirror_command(mp, err, aim);
+                const float beam = pitch + 2.0f * mirror;   // the mirror doubles its angle
+                TEST_ASSERT_FLOAT_WITHIN(1e-4f, level_offset + aim, beam);
+            }
         }
     }
 }
@@ -110,7 +112,7 @@ void test_U_ROAD_06_a_long_matches_a_known_acceleration_on_a_tilted_imu() {
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_U_ROAD_01_grade_step_settles_to_95_percent_within_1_s);
-    RUN_TEST(test_U_ROAD_02_follow_road_off_holds_gravity_level);
+    RUN_TEST(test_U_ROAD_02_follow_road_off_holds_level_offset_plus_aim);
     RUN_TEST(test_U_ROAD_03_hard_acceleration_lean_barely_moves_road_imu);
     RUN_TEST(test_U_ROAD_04_gentle_acceleration_for_8_s_barely_moves_road_imu);
     RUN_TEST(test_U_ROAD_05_jolt_freezes_the_follower_for_0_3_s);
