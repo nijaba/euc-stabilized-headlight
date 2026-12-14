@@ -24,7 +24,7 @@ constexpr uint32_t kTelemetryHz = 20;    // serial report rate
 
 // Bench defaults until calibration (firmware-spec §3) stores real values in NVS.
 constexpr float kTrimDeg = 90.0f;        // every servo centred
-constexpr float kAimDownDeg = -1.2f;     // cutoff about 1.2 deg below horizontal
+constexpr float kAimDeg = -1.2f;         // aim_deg, up positive: cutoff about 1.2 deg below the reference
 // Servo direction: +1 or -1, so each mirror tilts the right way however its servo is mounted.
 // The right side is mirror-image, so its pitch servo likely runs the other way: check on the
 // bench with the laser (B-MIR-01) and flip here if needed.

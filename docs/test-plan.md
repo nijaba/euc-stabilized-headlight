@@ -43,7 +43,7 @@ Status is "–" until a test exists or has been run.
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
 | U-ROAD-01 | A step in road grade at steady speed settles to 95% within 1 s (τ = 0.3 s) | FW §2 | Pass (host), 2026-11-22 |
-| U-ROAD-02 | With `follow_road` off, the beam holds gravity level | FW §2 | Pass (host), 2026-11-22 |
+| U-ROAD-02 | With `follow_road` off, the cutoff holds gravity level plus `level_offset`, plus the aim | FW §2 | Pass (host), 2026-12-07 |
 | U-ROAD-03 | A 10° acceleration lean (1.7 m/s², `K_TILT` correct) moves `road_imu` by under 0.3° | FW §2 | Pass (host), 2026-11-22 |
 | U-ROAD-04 | A gentle 0.15 m/s² acceleration for 8 s moves `road_imu` by under 0.3° | FW §2 | Pass (host), 2026-11-22 |
 | U-ROAD-05 | `a_long` over 1 m/s² or a 0.2 g jolt freezes the follower; it resumes 0.3 s after | FW §2 | Pass (host), 2026-11-22 |
@@ -53,9 +53,11 @@ Status is "–" until a test exists or has been run.
 
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
-| U-MIR-01 | The mirror moves by half the pitch error, in the opposite direction | FW §2, design §2 | Pass (host), 2026-11-22 |
-| U-MIR-02 | The mirror command is clamped to ±7.5° | FW §2 | Pass (host), 2026-11-22 |
+| U-MIR-01 | The mirror moves by half the pitch error, in the opposite direction | FW §2, design §2 | Pass (host), 2026-12-07 |
+| U-MIR-02 | The mirror command is clamped to ±7.5° | FW §2 | Pass (host), 2026-12-07 |
 | U-MIR-03 | Servo command = trim + mirror × linkage ratio, clamped to the mechanical limits | FW §2 | Pass (host), 2026-11-22 |
+| U-MIR-04 | The calibrated aim `aim_deg` is up positive: −1.2 puts the cutoff 1.2° below the reference; the mirror command clamps the aim to −4…−0.5°, so with zero error and the default parameters the cutoff is at least 0.5° and at most 4° below the reference; with a non-finite or out-of-order bound it is still never less than 0.5° below; a non-finite aim uses the default −1.2; the build-time parameter check rejects non-finite or out-of-order mirror, aim, offset, linkage and servo parameters | FW §2, §3 D | Pass (host), 2026-12-07 |
+| U-MIR-05 | `level_offset` is clamped to ±2° when the mirror uses it, a non-finite value counts as 0, and it has no effect with `follow_road` on | FW §2 | Pass (host), 2026-12-07 |
 
 ### IMU conversion and loss
 
@@ -91,6 +93,9 @@ Status is "–" until a test exists or has been run.
 | U-CAL-02 | Rocking the wheel yields the main axis of the gyro motion as the pitch axis | FW §3 C | – |
 | U-CAL-03 | With the head mounted up to 10° off in any direction, pitch is still measured correctly after calibration | FW §3 | – |
 | U-CAL-04 | Calibration values survive a save and load round trip | FW §3 | – |
+| U-CAL-05 | Trim mode (step A), from the remote or the page's trim slider, starts only while trim mode's own still test passes (FW §13) and ends as soon as it fails, back to the clamped calibrated aim, even while the hotspot stays up; in it the mirror holds the trim: no pitch correction and an aim of 0, whatever the IMU reads; `trim` writes from the remote or the page are refused outside trim mode | FW §3 A, §2, §11, §13 | – |
+| U-CAL-06 | Before step B, with a 6 °/s and with a 20 °/s gyro offset, trim mode still starts on a still wheel and stays on (judged on `gyro_spread`, `acc_rms` and kicks about the gyro's 1 s mean), and still ends when the wheel moves | FW §13 | – |
+| U-CAL-07 | A trim step's servo movement doesn't end trim mode within `T_TRIM` (0.5 s) after the step, while a lost IMU or `!trust` (after step B: speed unknown or at or above `V_STILL`) does, even inside a window; a step is refused while a window runs, while trim mode's test fails, or if its window would bring the windows' total above 1 s in any 3 s; on the step a window ends, the test runs before a new step is taken; with trim steps sent continuously (every 10 ms, and every 0.4 s), riding signals still end trim mode within 3 s; the global `moving` is never paused by `T_TRIM` (a trim step's kick leaves `still` as usual) | FW §13, §1 | – |
 
 ### Auto-off
 
@@ -150,7 +155,7 @@ Status is "–" until a test exists or has been run.
 
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
-| U-CFG-01 | Every setting written from the page is validated and clamped to its safe range; none can break a safety invariant (e.g. the moving brightness floor) | FW §11, §1 | – |
+| U-CFG-01 | Every setting written from the page is validated and clamped to its safe range; none can break a safety invariant (e.g. the moving brightness floor); the aim `aim_deg` is clamped to −4…−0.5° (below the reference) when written from the page or by the remote in aim mode (which stops at the limits) and when loaded from NVS; `level_offset` is clamped to ±2° on write, on load and on its refinement while riding | FW §11, §1, §2 | – |
 | U-CFG-02 | The hotspot starts only with the page gesture's test (FW §13). It stops after 10 min idle, or once the RMS has stayed above a move threshold, or the IMU has been lost, for 3 s (10 s during a guided step B, C or D, which starts only after 1 s below the move thresholds; the count restarts when a step ends); kicks alone don't stop it. Before step B, riding signals with a 6 °/s gyro offset stop it after 3 s above the threshold (within about 4 s) | FW §11, §13 | – |
 | U-CFG-03 | A write with a request ID already applied is not applied again | FW §11 | – |
 | U-CFG-04 | Triple-click then hold 2 s starts the page only if `still` throughout (step B's own test until step B is first done; FW §13), and doesn't trigger hold-3 s on/off | FW §7, §11, §13 | – |
@@ -233,6 +238,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 | B-MIR-03 | Full travel | ±7.5° of mirror with no binding | – |
 | B-MIR-04 | Balance: shake the assembly at EUC vibration frequencies | No visible ringing of the spot | – |
 | B-MIR-05 | v4 only: each gimbal's backlash and ringing on both axes, laser on the mirror, with and without anti-backlash springs | Spot jitter below 0.1° of beam on both axes; settles in under 50 ms | – |
+| B-MIR-06 | Trim mode on the head, wheel held still: single trim steps and a run of steps, from the remote and from the page's slider; log `gyro_spread`, `acc_rms` and the kick signals around each step | No trim step ends trim mode; the signals settle below the move thresholds within `T_TRIM` (0.5 s, FW §13) after each step, otherwise the owner revisits `T_TRIM` | – |
 | B-VIB-01 | Vibration on the wheel: log the IMU's acceleration spectrum while riding over rough road, with the head mounted | Record the main frequencies and peak g, to set B-MIR-04/05 and E-VIB-01 | – |
 
 ### Optics
@@ -245,7 +251,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 | B-OPT-04 | Peak intensity and beam angles of each channel (lux grid on a wall at 10 m, both modes) | Spot and low beam within 30% of the design §3 beam estimate; record the real beam angles | – |
 | B-OPT-05 | FILIPPA flange height above the XP-L HI board, set with printed spacers in 0.1 mm steps | Height recorded where the cutoff is sharpest on a wall at 10 m | – |
 | B-OPT-06 | Cutoff orientation with the orienting rib toward the front of the housing (LEDs facing up), through the mirror | Cutoff is at the top of the beam and horizontal within ±0.5° | – |
-| B-OPT-07 | Glare above the cutoff, lux on a wall at 10 m, aimed per calibration step D | ≤ 2 lux above 3.4° over the brightest point; ≥ 10 lux at the brightest point | – |
+| B-OPT-07 | Glare above the cutoff, lux on a wall at 10 m, aimed per calibration step D | ≤ 2 lux above 3.4° over the brightest point; ≥ 10 lux at the brightest point; the aim step D stores lies inside −4…−0.5° and not at a limit (otherwise the owner revisits `AIM_MIN` or step A is redone) | – |
 | B-OPT-08 | v4: low beam swung across its yaw travel: cutoff roll against the swing angle (design §5, cutoff roll in turns). v3 until 2026-11-22: toed-out low beam (4° wedges), width and cutoff tilt | Roll within 1° of the swing angle at 0, 12.5 and 25° | – |
 | B-OPT-09 | Convex low-beam mirror (R ≈ 315 mm, reflective aluminium sheet on a printed former) against the 4° toe-out wedges, same lux grid as B-OPT-04 | Record width, peak and cutoff bow; adopt if as wide and as sharp | – |
 | B-OPT-10 | Thermoformed wraparound window: beam through the flat front, the corner and the side; lux grid for haze and distortion | No visible ghost or glare band; peak within 5% of a flat window | – |
@@ -311,6 +317,7 @@ Each check's message in `cad/headlight.scad` or `cad/weight.py` starts with its 
 |---|---|---|---|
 | R-AIM-01 | Beam position under hard braking and acceleration (camera on the wheel, logs) | Hotspot stays on the road; never rises into oncoming traffic | – |
 | R-AIM-02 | Long hills, up and down | Beam follows the road within 1 s of a grade change | – |
+| R-AIM-03 | Log `level_offset` and its refinement over several rides on flat road, after step B | The refined value settles and stays within ±2° (FW §2, §13); if not, the owner revisits the bound or step B | – |
 | R-ROAD-01 | Riding over a crest (IMU only) | Cutoff above the road for no more than 1.5 s after the top | – |
 | R-IMU-01 | After an IMU fault mid-ride (B-IMU-02 passed first), ride straight at a steady speed | Back to `RUN` within 3 s of ordinary straight riding | – |
 | R-ROAD-02 | `K_TILT` learned on flat ground; then hard acceleration and a hard stop | Learned value within 20% of a hand measurement; cutoff stays between 30 and 50 m throughout | – |
