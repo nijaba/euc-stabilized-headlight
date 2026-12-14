@@ -5,6 +5,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Fixed
+- Test-plan check U-PLAN-01 (#50): a test function with no `RUN_TEST` call counted as present, so a test that never ran could back a "Pass" row. The check now fails on any test function its file doesn't run, and only tests that run count for a plan row; commented-out calls don't count. New test U-PLAN-02 checks the scanner on small fixtures. Host only.
 - IMU loss and recovery (firmware-spec §2, revised 2026-12-06): an IMU that lost power and came back unconfigured was trusted again as soon as it acknowledged reads, holding the mirror wherever it was. A read now also fails on an implausible sample (10 identical samples in a row, or above 16 g); the trip re-initialises the IMU (bus clear, software reset, configuration read back), retried every 100 ms; recovery waits 100 ms, then needs a steady run of good reads (1 s after a recent trip) and re-seeds the filter from it. Boot goes through the same path, so a missing IMU at power-on is retried and the first seed comes from settled data. I²C timeout cut to 2 ms. Tests U-IMU-04..07 (host), bench B-IMU-02 and ride R-IMU-01 added. Board build only; not yet run on hardware.
 
 ### Added
