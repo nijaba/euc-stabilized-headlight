@@ -42,7 +42,7 @@ Wire the IMU to D4/D5 (STEMMA QT), the left pitch servo to D10 and the left yaw 
 
 ```
 platformio.ini            environments: native (host tests), xiao_esp32s3 (board)
-src/                      board code (Arduino); not built on the host
+src/                      board code (Arduino); only servo_out is built on the host
   main.cpp                200 Hz loop: IMU -> filter -> hill follower -> mirror servos, telemetry
   board.h                 pins (design §7) and bench defaults until calibration
   imu_lsm6dso32.*         LSM6DSO32 over I2C: configure, burst-read one sample
