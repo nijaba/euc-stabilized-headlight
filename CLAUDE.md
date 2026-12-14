@@ -12,7 +12,7 @@ The owner decided these (2026-11-20). Ask before trading one away.
 
 - **Mirror steering.** The LEDs and heatsinks never move. Only the mirrors tilt to steer the beams.
 - **External power only.** The head has no battery. USB-C PD is negotiated at the power bank, in its pouch, and only plain DC reaches the head.
-- **Material cost ≤ $450 per unit, with the optional lidar fitted** (raised from $350 on 2026-11-20). This excludes the power bank, tools, and packs left over after one unit. The current estimate is about $409 for layout v4 with the TFS20-L lidar (2026-11-22).
+- **Material cost ≤ $450 per unit, with the optional lidar fitted** (raised from $350 on 2026-11-20). This excludes the power bank, tools, and packs left over after one unit. The current estimate is about $414 for layout v4 with the TFS20-L lidar (2026-12-07, with the LED failsafe foldback).
 - **Head weight ≤ 400 g, with the optional lidar fitted** (raised from 350 g on 2026-11-21).
 - **The lidar stays optional.** The firmware and housing must work fully without it.
 - **No personal data in the repository:** no real names, hostnames, accounts or locations in code, docs, tests or commit messages. Personal build or ride notes go in `*.local.md`, which git ignores. The one approved exception is the repository's GitHub handle, in repository links and `CODEOWNERS`.
@@ -57,8 +57,8 @@ These are the safety invariants from firmware-spec.md §1. Each one has tests in
 - The beam is never switched fully off by the remote or by heat while the wheel is moving.
 - An obstacle detected by the lidar can never raise the beam.
 - Losing a sensor or the remote falls back to a safe state (lidar → IMU only; IMU → fixed mirror at the calibrated aim, reduced brightness; remote → keep the current mode).
-- All brightness changes are rate-limited.
-- If the MCU dies, the LED drivers run at full current (hardware failsafe).
+- All brightness changes are rate-limited, except the off transitions of trolley mode and crash, which are immediate (owner, 2026-12-07).
+- If the MCU dies, the BuckBlock DIM inputs float and the light runs at full current, folding back smoothly above about 68 °C to a fixed floor, never off (hardware failsafe).
 - The cornering lights only add light: they never dim or move the main beam, and any fault turns them off.
 
 ## How to work here
