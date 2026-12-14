@@ -66,9 +66,9 @@ Top view of the head (layout v4, front at the top):
 | Low beam (cutoff) at 10 m | ~62 lux | ~81 lux |
 | Input power | ~21 W | ~30 W |
 | Runtime on a 20 Ah bank (~50 Wh usable at 15 V) | ~2.4 h | ~1.7 h |
-| Head weight (limit: 400 g with lidar) | ~331 g with lidar (packaging model, measured shell; 69 g of margin, see design §10) | |
+| Head weight (limit: 400 g with lidar) | ~333 g with lidar (packaging model, measured shell, plus about 2 g for the LED failsafe foldback; 67 g of margin, see design §10) | |
 | Head size | ~151 × 72 × 112 mm with the fins, a rounded light bar (nothing on the roof) | |
-| Material cost per unit (limit: $450 with lidar) | ~$409 with the lidar, + power bank (~$350 without the lidar) | |
+| Material cost per unit (limit: $450 with lidar) | ~$414 with the lidar, + power bank (~$355 without the lidar) | |
 
 The low-beam figures were estimated with v3's 4° toe-out; v4 aims both low beams straight ahead outside turns, so the centre should be a little brighter.
 

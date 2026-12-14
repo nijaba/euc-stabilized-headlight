@@ -341,14 +341,14 @@ footer p { margin: 0 0 8px; max-width: 80ch; }
       <div class="panel budget">
         <h3>Limits, with the lidar fitted</h3>
         <div class="meter">
-          <div class="row"><span>Head weight</span><span>~331 / 400 g</span></div>
-          <div class="bar" role="img" aria-label="331 of 400 grams"><i style="width:82.75%"></i><b></b></div>
-          <small>Printed parts measured from the model; bought parts from datasheets. About 69 g of margin since the narrower 150 mm body.</small>
+          <div class="row"><span>Head weight</span><span>~333 / 400 g</span></div>
+          <div class="bar" role="img" aria-label="333 of 400 grams"><i style="width:83.25%"></i><b></b></div>
+          <small>Printed parts measured from the model; bought parts from datasheets. About 67 g of margin, including about 2 g for the LED failsafe foldback.</small>
         </div>
         <div class="meter">
-          <div class="row"><span>Material cost per unit</span><span>~$409 / $450</span></div>
-          <div class="bar" role="img" aria-label="409 of 450 dollars"><i style="width:90.9%"></i><b></b></div>
-          <small>Excludes the power bank, tools and leftover packs. About $350 without the lidar.</small>
+          <div class="row"><span>Material cost per unit</span><span>~$414 / $450</span></div>
+          <div class="bar" role="img" aria-label="414 of 450 dollars"><i style="width:92%"></i><b></b></div>
+          <small>Excludes the power bank, tools and leftover packs. About $355 without the lidar.</small>
         </div>
       </div>
       <div class="panel">
@@ -370,7 +370,7 @@ footer p { margin: 0 0 8px; max-width: 80ch; }
       <div class="part"><div class="role">Sensor</div><div class="name">LSM6DSO32 IMU</div><p>6-axis, ±32 g, so crash detection doesn't saturate.</p></div>
       <div class="part"><div class="role">Look-ahead</div><div class="name">Benewake TFS20-L lidar</div><p>A 1.35 g sensor low in the nose that measures the road slope ahead. Optional: everything works without it.</p></div>
       <div class="part"><div class="role">Light</div><div class="name">4 × Cree XP-L HI</div><p>Two behind FILIPPA cutoff optics, two behind Carclo spots.</p></div>
-      <div class="part"><div class="role">Drivers</div><div class="name">2 × BuckBlock 2.1 A</div><p>Run at full current if the MCU dies: the light stays on.</p></div>
+      <div class="part"><div class="role">Drivers</div><div class="name">2 × BuckBlock 2.1 A</div><p>Run at full current if the MCU dies, folding back smoothly above about 68 °C to a fixed floor: the light stays on.</p></div>
       <div class="part"><div class="role">Steering</div><div class="name">4 × 5 g servos, 2 mirrors</div><p>Front-surface glass on printed two-axis gimbals.</p></div>
       <div class="part"><div class="role">Housing</div><div class="name">ASA + thermoformed PC</div><p>Printed body, clear wraparound sides, aluminium heatsink floors.</p></div>
       <div class="part"><div class="role">Remote</div><div class="name">XIAO nRF52840, 2 buttons</div><p>On the wrist: low/high, flash, brightness. A BLE shutter ring also works.</p></div>
@@ -389,8 +389,8 @@ footer p { margin: 0 0 8px; max-width: 80ch; }
       <li><span class="n">1</span><span><b>Never dark while moving.</b> Neither the remote nor heat can switch the beam fully off while the wheel is moving. The one exception is trolley mode, when the wheel is pushed with the head pointing up or down.</span></li>
       <li><span class="n">2</span><span><b>The lidar can only lower the beam.</b> An obstacle it detects can never raise it.</span></li>
       <li><span class="n">3</span><span><b>Failures fall back safely.</b> Lidar lost: IMU only. IMU lost: mirrors fixed at the calibrated aim, reduced brightness. Remote lost: keep the current mode.</span></li>
-      <li><span class="n">4</span><span><b>No flicker or steps.</b> Every brightness change is rate-limited.</span></li>
-      <li><span class="n">5</span><span><b>Hardware failsafe.</b> If the microcontroller dies, the drivers run at full current.</span></li>
+      <li><span class="n">4</span><span><b>No flicker or steps.</b> Every brightness change is rate-limited, except that trolley mode and a crash switch the beam off at once.</span></li>
+      <li><span class="n">5</span><span><b>Hardware failsafe.</b> If the microcontroller dies, the drivers run at full current, folding back smoothly above about 68 °C to a fixed floor, never off.</span></li>
     </ul>
   </div>
 </section>
@@ -403,10 +403,10 @@ footer p { margin: 0 0 8px; max-width: 80ch; }
     <ol class="phases">
       <li><span class="ph">PHASE 0</span><span class="t">Project setup and budget</span><span class="prog"><span class="bar"><i style="width:100%"></i></span>6/6</span></li>
       <li><span class="ph">PHASE 1</span><span class="t">Packaging study<small>Layout v4 chosen and packaged</small></span><span class="prog"><span class="bar"><i style="width:100%"></i></span>10/10</span></li>
-      <li class="now"><span class="ph">PHASE 2</span><span class="t">Firmware core on the bench<small>Firmware core written and tested on a computer; bench kit (~$351, mostly parts reused in the build) on order</small></span><span class="prog"><span class="bar"><i style="width:42.9%"></i></span>3/7</span></li>
-      <li><span class="ph">PHASE 3</span><span class="t">Power and LED drivers on the bench</span><span class="prog"><span class="bar"><i style="width:0"></i></span>0/5</span></li>
+      <li class="now"><span class="ph">PHASE 2</span><span class="t">Firmware core on the bench<small>Firmware core written and tested on a computer; bench kit (~$363, mostly parts reused in the build) on order</small></span><span class="prog"><span class="bar"><i style="width:42.9%"></i></span>3/7</span></li>
+      <li><span class="ph">PHASE 3</span><span class="t">Power and LED drivers on the bench</span><span class="prog"><span class="bar"><i style="width:0"></i></span>0/7</span></li>
       <li><span class="ph">PHASE 4</span><span class="t">Optics and mirror mechanism</span><span class="prog"><span class="bar"><i style="width:0"></i></span>0/5</span></li>
-      <li><span class="ph">PHASE 5</span><span class="t">Firmware features</span><span class="prog"><span class="bar"><i style="width:0"></i></span>0/9</span></li>
+      <li><span class="ph">PHASE 5</span><span class="t">Firmware features</span><span class="prog"><span class="bar"><i style="width:0"></i></span>0/10</span></li>
       <li><span class="ph">PHASE 6</span><span class="t">Housing</span><span class="prog"><span class="bar"><i style="width:0"></i></span>0/5</span></li>
       <li><span class="ph">PHASE 7</span><span class="t">Integration and ride tests</span><span class="prog"><span class="bar"><i style="width:0"></i></span>0/4</span></li>
       <li><span class="ph">PHASE 8</span><span class="t">Road-slope lidar</span><span class="prog"><span class="bar"><i style="width:0"></i></span>0/3</span></li>
@@ -422,7 +422,7 @@ footer p { margin: 0 0 8px; max-width: 80ch; }
     <div class="docs">
       <a class="doc" href="https://github.com/nijaba/euc-stabilized-headlight/blob/main/docs/design.md"><span class="path">docs/design.md</span><p>Hardware design: optics, mirrors, power, housing, thermal, electronics, lidar, open questions.</p></a>
       <a class="doc" href="https://github.com/nijaba/euc-stabilized-headlight/blob/main/docs/firmware-spec.md"><span class="path">docs/firmware-spec.md</span><p>Control loop, calibration, auto-off, derating, remote, lidar fusion, calibration page.</p></a>
-      <a class="doc" href="https://github.com/nijaba/euc-stabilized-headlight/blob/main/docs/test-plan.md"><span class="path">docs/test-plan.md</span><p>Every test by ID: automated, bench, enclosure and ride. 166 so far, 29 automated and passing.</p></a>
+      <a class="doc" href="https://github.com/nijaba/euc-stabilized-headlight/blob/main/docs/test-plan.md"><span class="path">docs/test-plan.md</span><p>Every test by ID: automated, bench, enclosure and ride. 172 so far, 29 automated and passing.</p></a>
       <a class="doc" href="https://github.com/nijaba/euc-stabilized-headlight/blob/main/docs/build-plan.md"><span class="path">docs/build-plan.md</span><p>The phases in order, with checkboxes.</p></a>
       <a class="doc" href="https://github.com/nijaba/euc-stabilized-headlight/blob/main/hardware/BOM.md"><span class="path">hardware/BOM.md</span><p>Parts, links, prices, the bench kit and the cost summary.</p></a>
       <a class="doc" href="https://github.com/nijaba/euc-stabilized-headlight/blob/main/docs/options-study.md"><span class="path">docs/options-study.md</span><p>Alternatives weighed: convex mirror, crossing beams, masks, LCD, two 2-axis mirrors.</p></a>

@@ -52,9 +52,26 @@ Goal: the IMU filter drives the servo, checked with a laser pointer on the mirro
 
 Goal: the protoboard powers both channels safely and dims them smoothly.
 
-- [ ] Protoboard: input protection, 5 V rail, 2N3904 DIM stages, voltage divider, NTC
+**Order (owner, 2026-12-06):** first the extended B-DRV-01 (the DIM curve, both drivers' turn-on thresholds cold and hot, DIM's open voltage and source current) and B-THM-01 on a real v4 heatsink. They confirm or reset the LED failsafe foldback (design §7, option E, provisional) before it's built.
+
+**Bench safety, before any LED is powered (2026-12-06).** Whenever the XIAO isn't running firmware that holds DIM, both DIM inputs float and both drivers run at their full 2.1 A, the board unplugged included.
+- **A jumper from each DIM to ground, fitted by default on the bench.** It holds each channel off or at its minimum (B-DRV-02 settles which; check at the 0.3 A limit on first power-up) whatever the MCU does. Remove it only for a test that needs DIM driven or floating (B-DRV-01 to B-DRV-06, B-SLP-01, B-SLP-02, B-WDT-01), and refit it afterwards. Bench only: in the head it would defeat the dead-MCU failsafe.
+- **The LED supply on its own switch:** the bench supply's output button, or an inline switch between the 15 V supply and the BuckBlocks' input. The XIAO keeps its USB power separately, with a common ground between the two.
+- **LED supply off before every upload, reset or bootloader entry** (except the deliberate resets below), and whenever nobody is watching.
+- **First power-up:** flash a bench build whose first action drives both DIM pins high unconditionally (held off as in firmware-spec §4, not its boot rule). Before the LED supply is switched on for the first time, with the jumpers out and the LED supply off, check with a meter that each 2N3904's base is high (about 0.7 V) and its collector–emitter path reads low.
+- **Resets stay dangerous once firmware exists:** under the proposed boot rule (firmware-spec §4) every power-on and RESET press starts at full until the loop runs, so the LED supply stays off for every reset. The one exception is the deliberate resets of B-DRV-04, B-SLP-02 and B-WDT-01, which need it on: watched throughout, with the heatsink thermocouple and the current limit set for the test.
+- **Bench builds release holds:** every bench build drives both DIM pins, then releases any leftover hold (`gpio_hold_dis()`) at start, or DIM can stay stuck off after a software reset or an upload.
+- **Current limit at the level under test:** about 0.3 A in total for first power-up and low-level dimming; for full-current tests, bring the supply up with DIM held low, then release it, with the limit at about 3.5 A in total. Two buck drivers draw more current at low voltage while the supply ramps up (about 3 A at 10 V), so ramping up at full load against a tighter limit leaves the supply stuck low, which looks like a failure.
+- Never connect or disconnect an LED with its driver powered: the charged output can destroy it.
+- LEDs always on the heatsink with paste before any power, aimed at a wall or a diffuser, never at eye level. Don't look into them.
+- A thermocouple on the heatsink for every powered test; switch the LED supply off at 70 °C, except in the protected run of B-DRV-05, which aborts at 100 °C, and E-THM-01, which has its own limits.
+- Fit the LED failsafe foldback (design §7) on the bench before any full-current test once B-DRV-06 has set it up.
+
+- [ ] DIM input and heatsink measurements first (B-DRV-01 extended, B-THM-01 on a v4 heatsink)
+- [ ] Protoboard: input protection, 5 V rail, 2N3904 DIM stages, voltage divider, NTC, and the LED failsafe foldback (design §7, B-DRV-06)
 - [ ] BuckBlock dimming: linearity, minimum level, zero output (B-DRV-01, B-DRV-02)
 - [ ] Dead-MCU failsafe and power-on flash (B-DRV-03, B-DRV-04); decide how to handle the flash
+- [ ] MCU not running with the LED supply on: heatsink temperature (B-DRV-05), first as a measurement, then with the foldback (design §7, LED failsafe and DIM states); watchdog reset on a hang (B-WDT-01)
 - [ ] Input protection: fuse in boost when hot, reverse polarity, overvoltage (B-PWR-01 to B-PWR-03)
 - [ ] Bank fallbacks, USB while powered, input power (B-PWR-04 to B-PWR-06)
 
@@ -66,7 +83,7 @@ Goal: the mirror size and window height are proven before CAD fixes them.
 - [ ] v4 cutoff roll: the FILIPPA cutoff's roll across the yaw travel against the model, swing = roll (B-OPT-08; design §5, cutoff roll in turns)
 - [ ] Beam clipping across ±7.5° of mirror (B-OPT-02)
 - [ ] Mirror balance and ringing under vibration (B-MIR-04)
-- [ ] Light output, beam intensity and angles, heatsink temperature rise (B-OPT-03, B-OPT-04, B-THM-01, B-THM-02)
+- [ ] Light output, beam intensity and angles, NTC check (B-OPT-03, B-OPT-04, B-THM-02); the heatsink rise (B-THM-01) moved to the front of phase 3 on 2026-12-06
 
 Dropped with layout v4 (2026-11-21), kept in the test plan for v3: toe-out wedges, cornering lights (B-CRN-01, B-CRN-02) and the convex low-beam mirror (B-OPT-09).
 
@@ -74,7 +91,7 @@ Dropped with layout v4 (2026-11-21), kept in the test plan for v3: toe-out wedge
 
 - [ ] Calibration A–D, saved in NVS (U-CAL)
 - [ ] `moving` predicate (firmware-spec §13), owner's decisions recorded 2026-12-07, thresholds provisional until R-MOV-01; auto-off, the remote holds, derating's floor and the calibration page all use it (U-MOV)
-- [ ] Auto-off state machine and sleep (U-OFF, B-SLP-01)
+- [ ] Auto-off state machine and sleep (U-OFF, B-SLP-01), with off as a held, static DIM level (firmware-spec §4). Coded only after B-DRV-01 and B-DRV-02 have passed in phase 3; reset during sleep (B-SLP-02)
 - [ ] Thermal derating and boost limits (U-THM)
 - [ ] Input-voltage handling (U-VIN)
 - [ ] BLE remote, head button (U-REM, B-REM-01, B-REM-02)
