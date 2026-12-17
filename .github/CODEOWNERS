@@ -1,4 +1,4 @@
-# Code owners: review requests for every change go to the repository's owner.
+# Code owners: review requests for changes from other accounts go to the owner.
 # The GitHub handle here is the one approved exception to the no-personal-data
 # rule (CLAUDE.md, "Firm constraints").
 * @nijaba
