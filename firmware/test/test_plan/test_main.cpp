@@ -1,9 +1,10 @@
 // U-PLAN-01: the test plan and the tests agree.
 //
-// - Every function whose name starts with test_ follows the pattern
-//   test_<ID>_<name>, with <ID> a U- ID written with underscores (test_U_FILT_02_x
-//   for U-FILT-02) and <name> not empty. One that doesn't can't back a plan row, so
-//   it is reported.
+// - Every void function in a .cpp file under firmware/test whose name starts with
+//   test_ follows the pattern test_U_<AREA>_<NN>_<name>: the U- ID written with
+//   underscores (test_U_FILT_02_x for U-FILT-02), AREA in capital letters only, NN in
+//   digits, and <name> not empty. One that doesn't can't back a plan row, so it is
+//   reported. Headers and functions returning anything else are not scanned.
 // - Every test function's ID has a row in docs/test-plan.md.
 // - Every test function has a direct RUN_TEST() call for it in its file, outside
 //   comments and string and character literals. A test with none counts as missing.
@@ -165,14 +166,15 @@ std::string file_problems(const std::string& rel, const Scan& s) {
     std::string p;
     for (const auto& name : s.misnamed)
         p += "\n  " + rel + ": " + name + " does not follow the test name pattern "
-             "test_<ID>_<name>, e.g. test_U_FILT_02_braking_does_not_tilt for U-FILT-02, "
+             "test_U_<AREA>_<NN>_<name> (AREA in capital letters only, NN in digits, a "
+             "name after it), e.g. test_U_FILT_02_braking_does_not_tilt for U-FILT-02, "
              "so it can't back a plan row: rename it, or drop the test_ prefix if it is "
              "not a test";
     for (const auto& name : s.not_run)
         p += "\n  " + rel + ": " + name + " is defined but no direct RUN_TEST(" + name +
              ") call in this file runs it: add one to the file's main(). The check reads "
              "RUN_TEST calls as text, so one inside a wrapper macro or in another file "
-             "is not seen";
+             "is not seen. If it is a helper, not a test, drop the test_ prefix";
     return p;
 }
 
@@ -319,8 +321,9 @@ void test_U_PLAN_03_misnamed_tests_and_messages() {
                          "  RUN_TEST(test_U_AA_01); RUN_TEST(test_U_AA_02_);\n"
                          "  RUN_TEST(test_U_AA_06_ok);\n}\n");
     TEST_ASSERT_EQUAL(6, s.misnamed.size());
-    TEST_ASSERT_TRUE(s.misnamed.count("test_U_AA_01") == 1);
-    TEST_ASSERT_TRUE(s.misnamed.count("test_braking") == 1);
+    for (const char* name : {"test_U_AA_01", "test_U_AA_02_", "test_u_aa_03_x", "test_AA_04_x",
+                             "test_U_A_B_05_x", "test_braking"})
+        TEST_ASSERT_TRUE_MESSAGE(s.misnamed.count(name) == 1, name);
     TEST_ASSERT_TRUE(s.run_ids.size() == 1 && s.run_ids.count("U-AA-06") == 1);
     TEST_ASSERT_TRUE(s.not_run.empty());
 
@@ -335,10 +338,13 @@ void test_U_PLAN_03_misnamed_tests_and_messages() {
     TEST_ASSERT_TRUE(s.not_run.count("test_U_AA_07_w") == 1);
     const std::string p = file_problems("test/t/a.cpp", s);
     TEST_ASSERT_TRUE(p.find("test/t/a.cpp: test_x does not follow the test name pattern "
-                            "test_<ID>_<name>") != std::string::npos);
+                            "test_U_<AREA>_<NN>_<name> (AREA in capital letters only") !=
+                     std::string::npos);
     TEST_ASSERT_TRUE(p.find("test/t/a.cpp: test_U_AA_07_w is defined but no direct "
                             "RUN_TEST(test_U_AA_07_w) call") != std::string::npos);
     TEST_ASSERT_TRUE(p.find("wrapper macro") != std::string::npos);
+    TEST_ASSERT_TRUE(p.find("If it is a helper, not a test, drop the test_ prefix") !=
+                     std::string::npos);
     const std::string q = plan_problems({"U-AA-09"}, {{"U-AA-09", "Pass"},
                                                       {"U-AA-10", "Pass (host)"},
                                                       {"U-AA-11", "–"}});
