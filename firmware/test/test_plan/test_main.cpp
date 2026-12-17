@@ -139,7 +139,7 @@ std::string underscored(const std::string& id) {   // "U-FILT-02" -> "U_FILT_02"
 struct Scan {
     std::set<std::string> run_ids;    // IDs of test functions that are defined and run
     std::set<std::string> not_run;    // test functions defined but never passed to RUN_TEST
-    std::set<std::string> misnamed;   // test_ functions that don't follow test_<ID>_<name>
+    std::set<std::string> misnamed;   // test_ functions that don't follow test_U_<AREA>_<NN>_<name>
 };
 
 Scan scan_source(const std::string& src) {
@@ -317,12 +317,13 @@ void test_U_PLAN_03_misnamed_tests_and_messages() {
     Scan s = scan_source("void test_U_AA_01() {}\nvoid test_U_AA_02_() {}\n"
                          "void test_u_aa_03_x() {}\nvoid test_AA_04_x() {}\n"
                          "void test_U_A_B_05_x() {}\nvoid test_braking() {}\n"
+                         "void test_U_aa_07_x() {}\nvoid test_U_I2C_08_x() {}\n"
                          "void test_U_AA_06_ok() {}\nint main() {\n"
                          "  RUN_TEST(test_U_AA_01); RUN_TEST(test_U_AA_02_);\n"
                          "  RUN_TEST(test_U_AA_06_ok);\n}\n");
-    TEST_ASSERT_EQUAL(6, s.misnamed.size());
+    TEST_ASSERT_EQUAL(8, s.misnamed.size());
     for (const char* name : {"test_U_AA_01", "test_U_AA_02_", "test_u_aa_03_x", "test_AA_04_x",
-                             "test_U_A_B_05_x", "test_braking"})
+                             "test_U_A_B_05_x", "test_braking", "test_U_aa_07_x", "test_U_I2C_08_x"})
         TEST_ASSERT_TRUE_MESSAGE(s.misnamed.count(name) == 1, name);
     TEST_ASSERT_TRUE(s.run_ids.size() == 1 && s.run_ids.count("U-AA-06") == 1);
     TEST_ASSERT_TRUE(s.not_run.empty());
