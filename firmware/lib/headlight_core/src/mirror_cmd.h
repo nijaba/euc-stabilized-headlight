@@ -45,7 +45,7 @@ float mirror_pitch_error(const MirrorParams& p, float pitch_deg, float road_deg,
 float aim_clamp(const MirrorParams& p, float aim_deg);
 
 // Mirror angle from nominal: -err/2 + aim/2 with the aim clamped (aim_clamp), then clamped
-// to the mirror's travel.
+// to the mirror's travel. A non-finite error counts as 0 (the mirror at the clamped aim).
 float mirror_command(const MirrorParams& p, float err_deg, float aim_deg);
 
 // Servo angle: trim + mirror * linkage ratio, clamped to the servo's limits.
