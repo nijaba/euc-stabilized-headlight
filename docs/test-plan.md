@@ -55,7 +55,7 @@ Status is "–" until a test exists or has been run.
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
 | U-MIR-01 | The mirror moves by half the pitch error, in the opposite direction | FW §2, design §2 | Pass (host), 2026-12-07 |
-| U-MIR-02 | The mirror command is clamped to ±7.5° | FW §2 | Pass (host), 2026-12-07 |
+| U-MIR-02 | The mirror command is clamped to ±7.5°; a non-finite pitch error (NaN, ±inf) counts as 0, so the mirror sits at the clamped aim | FW §2 | Pass (host), 2026-12-18 |
 | U-MIR-03 | Servo command = trim + mirror × linkage ratio, clamped to the mechanical limits | FW §2 | Pass (host), 2026-11-22 |
 | U-MIR-04 | The calibrated aim `aim_deg` is up positive: −1.2 puts the cutoff 1.2° below the reference; the mirror command clamps the aim to −4…−0.5°, so with zero error and the default parameters the cutoff is at least 0.5° and at most 4° below the reference; with a non-finite or out-of-order bound it is still never less than 0.5° below; a non-finite aim uses the default −1.2; the build-time parameter check rejects non-finite or out-of-order mirror, aim, offset, linkage and servo parameters | FW §2, §3 D | Pass (host), 2026-12-07 |
 | U-MIR-05 | `level_offset` is clamped to ±2° when the mirror uses it, a non-finite value counts as 0, and it has no effect with `follow_road` on | FW §2 | Pass (host), 2026-12-07 |
@@ -77,7 +77,7 @@ Status is "–" until a test exists or has been run.
 | ID | What it checks | Spec | Status |
 |---|---|---|---|
 | U-SRV-01 | Servo angle maps linearly to a 500–2500 µs pulse over 0–180° and is clamped | FW §2 | Pass (host), 2026-11-22 |
-| U-SRV-02 | The pulse converts to LEDC duty counts at the frame rate and resolution (50 Hz and 200 Hz, 14 bit), never past a full frame | FW §2 | Pass (host), 2026-11-22 |
+| U-SRV-02 | The pulse converts to LEDC duty counts at the frame rate and resolution (50 Hz and 200 Hz, 14 bit), never past a full frame; a non-finite pulse (NaN, ±inf) gives the centre pulse's duty | FW §2 | Pass (host), 2026-12-18 |
 | U-SRV-03 | A servo whose pin fails to attach is never written afterwards, and the other servos are still attached; start-up gets each servo's result (the real `src/servo_out.cpp` against fake LEDC calls) | FW §2 | Pass (host), 2026-12-12 |
 
 ### Telemetry

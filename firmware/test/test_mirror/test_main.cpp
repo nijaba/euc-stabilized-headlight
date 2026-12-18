@@ -22,6 +22,13 @@ void test_U_MIR_02_mirror_command_is_clamped_to_7_5_deg() {
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, -7.5f, mirror_command(p, 30.0f, -1.0f));
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, 7.5f, mirror_command(p, -30.0f, -1.0f));
     TEST_ASSERT_FLOAT_WITHIN(1e-6f, 7.5f, mirror_command(p, -16.0f, -1.0f));   // exactly at the limit
+    // A non-finite error counts as 0: the mirror sits at the clamped aim.
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float inf = std::numeric_limits<float>::infinity();
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, mirror_command(p, nan, -1.0f));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, mirror_command(p, inf, -1.0f));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.5f, mirror_command(p, -inf, -1.0f));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.6f, mirror_command(p, nan, nan));   // default aim
 }
 
 void test_U_MIR_03_servo_is_trim_plus_mirror_times_linkage_clamped() {

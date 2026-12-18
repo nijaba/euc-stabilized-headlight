@@ -20,7 +20,8 @@ struct ServoPwmParams {
 // Pulse width for a servo angle, clamped to the servo's pulse range.
 float servo_pulse_us(const ServoPwmParams& p, float angle_deg);
 
-// LEDC duty counts for a pulse width at the configured frame rate and resolution.
+// LEDC duty counts for a pulse width at the configured frame rate and resolution, never past a
+// full frame. A non-finite pulse gives the duty for the centre pulse, (pulse_min + pulse_max) / 2.
 uint32_t servo_duty(const ServoPwmParams& p, float pulse_us);
 
 }  // namespace hl

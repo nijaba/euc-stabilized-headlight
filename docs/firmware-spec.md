@@ -87,6 +87,7 @@ servo_write_deg(trim + mirror * LINKAGE_RATIO);                // ≈ 4:1
   - **Not fixable by the IMU:** before a crest, a beam parallel to the climbing road passes over the top; at the bottom of a hill, the rising road ahead catches the beam short (about 11 m). Only the lidar, which sees the road ahead, removes these.
   - **Tests:** U-ROAD-01 and U-ROAD-03 to 06, B-MIR-01, R-AIM-02 and R-ROAD-01 to 02 in the test plan. The thresholds (1 m/s², 0.2 g, 0.3 s) and `K_TILT` are starting values to tune with bench and ride logs.
 - **Servo output (v4: four servos, pitch and yaw for each mirror, each with its own trim):** 50–333 Hz PWM from the ESP32's LEDC peripheral, clamped to the mechanical limits. The bench firmware starts at 50 Hz with 14-bit duty and a 500–2500 µs pulse for 0–180° (check each servo's range in B-MIR-03), and a direction sign per servo, since the right side is mirror-image. Until the turn rule is decided (build plan phase 5), the yaw servos hold their trim.
+  - **Non-finite values (#80):** a non-finite pitch error counts as 0 in the mirror command, so the mirror holds the clamped aim, as when the IMU is lost. A non-finite pulse width gives the duty of the centre pulse (1500 µs by default), never an arbitrary duty. Tests: U-MIR-02, U-SRV-02.
 
 ## 3. Calibration (saved in NVS)
 

@@ -23,7 +23,9 @@ float aim_clamp(const MirrorParams& p, float aim_deg) {
 }
 
 float mirror_command(const MirrorParams& p, float err_deg, float aim_deg) {
-    return std::clamp(-err_deg / 2.0f + aim_clamp(p, aim_deg) / 2.0f, -p.mirror_max_deg, p.mirror_max_deg);
+    // A non-finite error counts as 0: the mirror holds the clamped aim, as when the IMU is lost.
+    const float err = std::isfinite(err_deg) ? err_deg : 0.0f;
+    return std::clamp(-err / 2.0f + aim_clamp(p, aim_deg) / 2.0f, -p.mirror_max_deg, p.mirror_max_deg);
 }
 
 float servo_command(const MirrorParams& p, float trim_deg, float mirror_deg) {
